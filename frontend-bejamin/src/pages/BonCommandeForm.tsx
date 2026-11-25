@@ -332,7 +332,7 @@ export function BonCommandeForm() {
                 <TableBody>
                   {lignes.map((l, i) => (
                     <TableRow key={l.key} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}>
-                      <TableCell className="min-w-[200px]">
+                      <TableCell className="min-w-[200px] max-w-[260px]">
                         <SearchableSelect
                           options={produits.map(p => ({ id: p.id, nom: p.nom, sousTitre: p.code_article }))}
                           value={l.id_produit}

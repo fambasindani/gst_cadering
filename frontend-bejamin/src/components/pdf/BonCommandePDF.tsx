@@ -32,12 +32,14 @@ const styles = StyleSheet.create({
   table: { marginTop: 4 },
   tableHeader: { flexDirection: 'row', backgroundColor: '#1e3a5f', padding: 6, borderRadius: 2 },
   tableHeaderCell: { color: '#fff', fontSize: 7.5, fontWeight: 'bold' },
-  colCode: { width: '13%' },
-  colProduit: { width: '18%' },
-  colQte: { width: '8%', textAlign: 'right' },
-  colRecu: { width: '8%', textAlign: 'right' },
-  colPrix: { width: '12%', textAlign: 'right' },
-  colRecuTotal: { width: '14%', textAlign: 'right' },
+  colProduit: { width: '28%' },
+  colQte: { width: '10%', textAlign: 'right' },
+  colRecu: { width: '10%', textAlign: 'right' },
+  colPrix: { width: '14%', textAlign: 'right' },
+  colPrixRecu: { width: '14%', textAlign: 'right' },
+  colTotal: { width: '24%', textAlign: 'right' },
+  produitNom: { fontSize: 7.5, color: '#333', fontWeight: 'bold' },
+  produitCode: { fontSize: 6.5, color: '#999', marginTop: 1 },
   repRef: { width: 60, paddingHorizontal: 3 },
   repProduit: { width: 180, paddingHorizontal: 3 },
   repQte: { width: 45, textAlign: 'right', paddingHorizontal: 3 },
@@ -75,12 +77,7 @@ const statutLabels: Record<string, string> = {
 };
 
 export function BonCommandePDF({ bon }: Props) {
-  const lignes = (bon.lignes || []).filter((l) => (Number(l.quantite_recue) || 0) > 0);
-  const totalRecu = lignes.reduce(
-    (sum, l) => sum + (l.montant_recu !== undefined ? l.montant_recu : (Number(l.quantite_recue) || 0) * l.prix_unitaire_ht),
-    0,
-  );
-  const deviseCode = bon.devise?.code || lignes[0]?.devise?.code || 'USD';
+  const lignes = bon.lignes || [];
 
   const receptions = (bon.receptions_liste || []).flatMap((r) =>
     (r.lignes || []).map((l) => ({
@@ -92,6 +89,13 @@ export function BonCommandePDF({ bon }: Props) {
       montant: l.montant,
       statut: l.statut || '',
     })),
+  );
+
+  const deviseCode = bon.devise?.code || lignes[0]?.devise?.code || 'USD';
+  const totalCommande = lignes.reduce((s, l) => s + (Number(l.quantite_commandee) || 0) * (Number(l.prix_unitaire_ht) || 0), 0);
+  const totalRecuMontant = lignes.reduce(
+    (s, l) => s + (l.montant_recu !== undefined ? Number(l.montant_recu) || 0 : (Number(l.quantite_recue) || 0) * (Number(l.prix_unitaire_ht) || 0)),
+    0,
   );
   const statutLabelsReception: Record<string, string> = { VALIDÉ: 'Validé', REJETÉ: 'Rejeté', 'EN ATTENTE': 'En attente' };
   const rejetees = receptions.filter((r) => r.statut === 'REJETÉ');
@@ -137,26 +141,31 @@ export function BonCommandePDF({ bon }: Props) {
           <Text style={styles.sectionTitle}>Lignes de commande</Text>
           <View style={styles.table}>
             <View style={styles.tableHeader}>
-              <Text style={[styles.tableHeaderCell, styles.colCode]}>Code</Text>
               <Text style={[styles.tableHeaderCell, styles.colProduit]}>Produit</Text>
-              <Text style={[styles.tableHeaderCell, styles.colQte]}>Qté</Text>
-              <Text style={[styles.tableHeaderCell, styles.colRecu]}>Reçu</Text>
+              <Text style={[styles.tableHeaderCell, styles.colQte]}>Qté cmd.</Text>
+              <Text style={[styles.tableHeaderCell, styles.colRecu]}>Reçue</Text>
               <Text style={[styles.tableHeaderCell, styles.colPrix]}>Prix unit.</Text>
-              <Text style={[styles.tableHeaderCell, styles.colRecuTotal]}>Montant total</Text>
+              <Text style={[styles.tableHeaderCell, styles.colPrixRecu]}>Prix reçu</Text>
+              <Text style={[styles.tableHeaderCell, styles.colTotal]}>Total</Text>
             </View>
             {lignes.map((l, i) => {
               const recu = Number(l.quantite_recue) || 0;
-              const montantRecu = l.montant_recu !== undefined ? Number(l.montant_recu) || 0 : recu * l.prix_unitaire_ht;
-              const prixRecu = recu > 0 ? montantRecu / recu : 0;
+              const prixRecu = recu > 0 && l.montant_recu !== undefined ? Number(l.montant_recu) / recu : null;
+              const montantLigne = (Number(l.quantite_commandee) || 0) * (Number(l.prix_unitaire_ht) || 0);
               return (
                 <View key={l.id} style={[styles.tableRow, i % 2 === 1 ? styles.tableRowAlt : {}]}>
-                  <Text style={[styles.tableCell, styles.colCode]}>{l.produit?.code_article || '-'}</Text>
-                  <Text style={[styles.tableCell, styles.colProduit]}>{l.produit?.nom || '-'}</Text>
+                  <View style={[styles.tableCell, styles.colProduit]}>
+                    <Text style={styles.produitNom}>{l.produit?.nom || '-'}</Text>
+                    <Text style={styles.produitCode}>{l.produit?.code_article || ''}</Text>
+                  </View>
                   <Text style={[styles.tableCellRight, styles.colQte]}>{l.quantite_commandee}</Text>
-                  <Text style={[styles.tableCellRight, styles.colRecu]}>{recu}</Text>
-                  <Text style={[styles.tableCellRight, styles.colPrix]}>{formatCurrency(prixRecu)}</Text>
-                  <Text style={[styles.tableCellRight, styles.colRecuTotal]}>
-                    {formatCurrency(montantRecu, l.devise?.code || deviseCode)}
+                  <Text style={[styles.tableCellRight, styles.colRecu]}>{recu || '-'}</Text>
+                  <Text style={[styles.tableCellRight, styles.colPrix]}>{formatCurrency(Number(l.prix_unitaire_ht) || 0)}</Text>
+                  <Text style={[styles.tableCellRight, styles.colPrixRecu]}>
+                    {prixRecu !== null ? formatCurrency(prixRecu) : '-'}
+                  </Text>
+                  <Text style={[styles.tableCellRight, styles.colTotal]}>
+                    {formatCurrency(montantLigne, l.devise?.code || deviseCode)}
                   </Text>
                 </View>
               );
@@ -205,9 +214,15 @@ export function BonCommandePDF({ bon }: Props) {
             </View>
           ) : null}
           <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Montant total:</Text>
-            <Text style={styles.totalValue}>{formatCurrency(totalRecu, deviseCode)}</Text>
+            <Text style={styles.totalLabel}>Total commandé:</Text>
+            <Text style={styles.totalValue}>{formatCurrency(totalCommande, deviseCode)}</Text>
           </View>
+          {totalRecuMontant > 0 ? (
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>Total reçu:</Text>
+              <Text style={styles.totalValue}>{formatCurrency(totalRecuMontant, deviseCode)}</Text>
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.footer}>

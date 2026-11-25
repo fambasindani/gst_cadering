@@ -158,7 +158,7 @@ export function SearchableSelect({
         ) : (
           <Search className="w-4 h-4 shrink-0 text-gray-400" />
         )}
-        <span className={cn('flex-1 truncate', !selected && 'text-gray-400')}>
+        <span className={cn('flex-1 min-w-0 truncate', !selected && 'text-gray-400')}>
           {selected?.sousTitre && <span className="mr-1 text-xs font-mono text-gray-500">{selected.sousTitre}</span>}
           {selected ? selected.nom : placeholder}
         </span>
@@ -207,7 +207,7 @@ export function SearchableSelect({
                       : 'text-gray-700 hover:bg-gray-50'
                   )}
                 >
-                  <span className="flex-1 truncate">{opt.nom}</span>
+                  <span className="flex-1 min-w-0 truncate">{opt.nom}</span>
                   {opt.sousTitre && <span className="text-xs text-gray-400 shrink-0">{opt.sousTitre}</span>}
                   {getOptionValue(opt) === value && <Check className="w-4 h-4 shrink-0 text-royal-600" />}
                 </div>

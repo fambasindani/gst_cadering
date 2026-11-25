@@ -402,7 +402,7 @@ export function FicheTechniqueForm() {
                     const coutMatiere = (Number(r.poids_brut) || Number(r.poids_net) || 0) * r.prix_unitaire;
                     return (
                       <TableRow key={r.key} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}>
-                        <TableCell className="min-w-[200px]">
+                        <TableCell className="min-w-[200px] max-w-[260px]">
                           <SearchableSelect
                             options={produits.map(p => ({ id: p.id, nom: p.nom }))}
                             value={r.id_produit_ingredient}

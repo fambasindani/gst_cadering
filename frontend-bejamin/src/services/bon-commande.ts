@@ -42,7 +42,7 @@ export const bonCommandeService = {
     api.get<{ success: boolean; data: { data: { id: number; code: string; nom: string; symbole: string }[] } }>('/config/devises', { params: { ...params, per_page: '200' } }),
 
   getProduits: (params?: Record<string, string>) =>
-    api.get<{ success: boolean; data: { data: { id: number; nom: string; code_article: string }[] } }>('/config/produits', { params: { ...params, per_page: '200' } }),
+    api.get<{ success: boolean; data: { data: { id: number; nom: string; code_article: string }[] } }>('/config/produits', { params: { ...params, per_page: '10000' } }),
 
   receive: (id: number, data: { receptions: ReceptionItem[]; corrections?: CorrectionItem[] }) =>
     api.patch<BonCommandeResponse>(`/config/bons-commande/${id}/recevoir`, data),
