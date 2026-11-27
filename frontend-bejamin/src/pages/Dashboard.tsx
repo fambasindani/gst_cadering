@@ -112,8 +112,9 @@ export function Dashboard() {
       if (res.success) {
         setData(res.data);
       }
-    } catch {
-      setError('Impossible de charger le tableau de bord');
+    } catch (err) {
+      const e = err as { message?: string; error?: string };
+      setError(e?.error || e?.message || 'Impossible de charger le tableau de bord');
     } finally {
       setLoading(false);
     }

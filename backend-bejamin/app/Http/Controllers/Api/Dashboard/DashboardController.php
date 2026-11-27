@@ -286,16 +286,21 @@ class DashboardController extends Controller
                 ->limit(10)
                 ->get()
                 ->map(function($mvt) {
+                    if (!$mvt->lot || !$mvt->typeMouvement || !$mvt->lot->produit) {
+                        return null;
+                    }
                     $type = $mvt->typeMouvement->sens === 1 ? 'Entrée' : 'Sortie';
                     return [
                         'type' => $type,
                         'libelle' => $mvt->typeMouvement->libelle,
                         'produit' => $mvt->lot->produit->nom,
                         'quantite' => $mvt->quantite,
-                        'date' => $mvt->date_mouvement->format('d/m/Y H:i'),
+                        'date' => $mvt->date_mouvement ? $mvt->date_mouvement->format('d/m/Y H:i') : '-',
                         'utilisateur' => $mvt->utilisateur->nom ?? 'Système'
                     ];
-                });
+                })
+                ->filter()
+                ->values();
 
             return response()->json([
                 'success' => true,
@@ -530,12 +535,12 @@ class DashboardController extends Controller
             ->map(function($lot) use ($stockLots) {
                 return [
                     'id' => $lot->id,
-                    'produit' => $lot->produit->nom,
+                    'produit' => $lot->produit->nom ?? '-',
                     'numero_lot' => $lot->numero_lot,
-                    'quantite' => $stockLots->get($lot->id)['stock'],
+                    'quantite' => $stockLots->get($lot->id)['stock'] ?? 0,
                     'date_peremption' => $lot->date_peremption,
-                    'jours_restants' => now()->diffInDays($lot->date_peremption),
-                    'magasin' => $lot->magasin->nom
+                    'jours_restants' => $lot->date_peremption ? now()->diffInDays($lot->date_peremption) : 0,
+                    'magasin' => $lot->magasin->nom ?? '-'
                 ];
             })
             ->values();
