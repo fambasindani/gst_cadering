@@ -29,8 +29,7 @@ const styles = StyleSheet.create({
   tableHeader: { flexDirection: 'row', backgroundColor: '#1e3a5f', padding: 6, borderRadius: 2 },
   th: { color: '#fff', fontSize: 7.5, fontWeight: 'bold' },
   thN: { width: '5%' },
-  thCode: { width: '13%' },
-  thProduit: { width: '22%' },
+  thProduit: { width: '35%' },
   thMagasin: { width: '14%' },
   thTheorique: { width: '9%', textAlign: 'right' },
   thPhysique: { width: '9%', textAlign: 'right' },
@@ -43,14 +42,15 @@ const styles = StyleSheet.create({
   tdRight: { fontSize: 7.5, color: '#333', textAlign: 'right' },
   tdCenter: { fontSize: 7.5, color: '#333', textAlign: 'center' },
   tdN: { width: '5%' },
-  tdCode: { width: '13%' },
-  tdProduit: { width: '22%' },
+  tdProduit: { width: '35%' },
   tdMagasin: { width: '14%' },
   tdTheorique: { width: '9%', textAlign: 'right' },
   tdPhysique: { width: '9%', textAlign: 'right' },
   tdEcart: { width: '9%', textAlign: 'right' },
   tdEcartSaisie: { width: '9%', textAlign: 'right' },
   tdCommentaire: { width: '10%' },
+  produitNom: { fontSize: 7.5, color: '#333', fontWeight: 'bold' },
+  produitCode: { fontSize: 6, color: '#999', marginTop: 1 },
   statsRow: { flexDirection: 'row', marginTop: 14, gap: 10 },
   statBox: { flex: 1, padding: 8, borderRadius: 4, border: '1 solid #e5e7eb', alignItems: 'center' },
   statLabel: { fontSize: 7.5, color: '#888', marginBottom: 3 },
@@ -129,7 +129,6 @@ export function PVInventairePDF({ periode, data }: Props) {
           <View style={styles.table}>
             <View style={styles.tableHeader}>
               <Text style={[styles.th, styles.thN]}>N°</Text>
-              <Text style={[styles.th, styles.thCode]}>Code</Text>
               <Text style={[styles.th, styles.thProduit]}>Produit</Text>
               <Text style={[styles.th, styles.thMagasin]}>Magasin</Text>
               <Text style={[styles.th, styles.thTheorique]}>Théo.</Text>
@@ -143,8 +142,10 @@ export function PVInventairePDF({ periode, data }: Props) {
               return (
                 <View key={inv.id} style={[styles.tr, i % 2 === 1 ? styles.trAlt : {}]}>
                   <Text style={[styles.td, styles.tdN]}>{i + 1}</Text>
-                  <Text style={[styles.td, styles.tdCode]}>{inv.produit?.code_article || '-'}</Text>
-                  <Text style={[styles.td, styles.tdProduit]}>{inv.produit?.nom || '-'}</Text>
+                  <View style={[styles.td, styles.tdProduit]}>
+                    <Text style={styles.produitNom}>{inv.produit?.nom || '-'}</Text>
+                    <Text style={styles.produitCode}>{inv.produit?.code_article || ''}</Text>
+                  </View>
                   <Text style={[styles.td, styles.tdMagasin]}>{inv.magasin?.nom || '-'}</Text>
                   <Text style={[styles.tdRight, styles.tdTheorique]}>{inv.stock_theorique}</Text>
                   <Text style={[styles.tdRight, styles.tdPhysique]}>{inv.stock_physique_compte}</Text>

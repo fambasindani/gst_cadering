@@ -17,7 +17,7 @@ import { periodeInventaireService } from '../services/periode-inventaire';
 import type { PeriodeInventaire, Inventaire } from '../types/validation';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import { PVInventairePDF } from '../components/pdf/PVInventairePDF';
-import { Search, RefreshCw, FileText, TrendingUp, TrendingDown, Minus, Loader2, PackageCheck, ClipboardList } from 'lucide-react';
+import { Search, RefreshCw, FileText, TrendingUp, TrendingDown, Minus, Loader2, PackageCheck, ClipboardList, FileSpreadsheet } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 export function AjustementProduit() {
@@ -34,6 +34,7 @@ export function AjustementProduit() {
   const [generating, setGenerating] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [confirmUpdateOpen, setConfirmUpdateOpen] = useState(false);
+  const [confirmGenerateOpen, setConfirmGenerateOpen] = useState(false);
   const [stockMisAJour, setStockMisAJour] = useState(false);
   const [searchInput, setSearchInput] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -96,6 +97,7 @@ export function AjustementProduit() {
 
   const handleGenerateAjustements = async () => {
     if (!selectedPeriodeId) return;
+    setConfirmGenerateOpen(false);
     setGenerating(true);
     try {
       const res = await inventaireService.generateAjustements(Number(selectedPeriodeId));
@@ -144,6 +146,39 @@ export function AjustementProduit() {
     } finally {
       setUpdating(false);
     }
+  };
+
+  const handleExportExcel = () => {
+    if (!allData.length) {
+      toast('Aucune donnée à exporter', 'error');
+      return;
+    }
+    const headers = ['Produit', 'Code article', 'Magasin', 'Stock théorique', 'Stock physique', 'Écart', 'Écart (saisie)', 'Commentaire'];
+    const rows = allData.map((inv) => [
+      inv.produit?.nom ?? '',
+      inv.produit?.code_article ?? '',
+      inv.magasin?.nom ?? '',
+      String(inv.stock_theorique ?? ''),
+      String(inv.stock_physique_compte ?? ''),
+      String(inv.ecart ?? ''),
+      String(inv.ecart_saisie ?? inv.ecart ?? ''),
+      inv.commentaire ?? '',
+    ]);
+    const csv = [headers, ...rows]
+      .map((r) => r.map((cell) => {
+        const s = String(cell);
+        return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      }).join(';'))
+      .join('\r\n');
+
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const libelle = periodes.find((p) => String(p.id) === selectedPeriodeId)?.libelle || 'inventaire';
+    a.href = url;
+    a.download = `Ajustements_${libelle.replace(/\s+/g, '-')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const getEcartDisplay = (ecart: number) => {
@@ -208,11 +243,22 @@ export function AjustementProduit() {
               )}
             </PDFDownloadLink>
           )}
+          {selectedPeriodeId && allData.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportExcel}
+              className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+            >
+              <FileSpreadsheet className="w-4 h-4 mr-1.5" />
+              Excel
+            </Button>
+          )}
           {selectedPeriodeId && (
             <Button
               variant="outline"
               size="sm"
-              onClick={handleGenerateAjustements}
+              onClick={() => setConfirmGenerateOpen(true)}
               disabled={generating}
               className="border-royal-200 text-royal-700 hover:bg-royal-50"
             >
@@ -390,6 +436,17 @@ export function AjustementProduit() {
         confirmLabel="Appliquer"
         variant="warning"
         loading={updating}
+      />
+
+      <ConfirmModal
+        isOpen={confirmGenerateOpen}
+        onClose={() => setConfirmGenerateOpen(false)}
+        onConfirm={handleGenerateAjustements}
+        title="Générer les ajustements"
+        message="Cette action calcule les écarts (stock théorique vs physique) pour la période sélectionnée et prépare la liste des ajustements. Continuer ?"
+        confirmLabel="Générer"
+        variant="warning"
+        loading={generating}
       />
     </div>
   );

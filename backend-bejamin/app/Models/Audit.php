@@ -27,6 +27,15 @@ class Audit extends Model
         'nouvelles_valeurs' => 'array',
     ];
 
+    /**
+     * Force l'encodage JSON des attributs castés en « array » à garder
+     * les caractères Unicode (é, à, è, ...) tels quels au lieu de \u00e9.
+     */
+    protected function asJson($value)
+    {
+        return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
     // Relation avec l'utilisateur
     public function utilisateur()
     {

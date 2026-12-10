@@ -3,7 +3,7 @@ import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import type { RapportFicheTechniqueData } from '../../types/fiche-technique-menu';
 import { formatCurrency } from '../../lib/format';
 
-const COL_W = { code: 90, designation: 250, u: 45, qte: 130, pu: 130, cout: 141 };
+const COL_W = { designation: 340, u: 45, qte: 130, pu: 130, cout: 141 };
 
 const styles = StyleSheet.create({
   page: { padding: 28, fontSize: 8, fontFamily: 'Helvetica' },
@@ -18,7 +18,7 @@ const styles = StyleSheet.create({
   clientLabel: { fontSize: 6, color: '#1e3a5f', marginBottom: 2, textTransform: 'uppercase' },
   clientValue: { fontSize: 11, fontWeight: 'bold', color: '#1e3a5f' },
   sectionTitle: { fontSize: 9, fontWeight: 'bold', color: '#1e3a5f', marginBottom: 4, paddingBottom: 3, borderBottom: '1 solid #ddd', marginTop: 8 },
-  table: { marginTop: 2, width: COL_W.code + COL_W.designation + COL_W.u + COL_W.qte + COL_W.pu + COL_W.cout },
+  table: { marginTop: 2, width: COL_W.designation + COL_W.u + COL_W.qte + COL_W.pu + COL_W.cout },
   tableHeader: { flexDirection: 'row', backgroundColor: '#1e3a5f' },
   tableHeaderCell: { color: '#fff', fontSize: 6.5, fontWeight: 'bold', paddingVertical: 4, paddingHorizontal: 3 },
   tableRow: { flexDirection: 'row', borderBottom: '1 solid #f0f0f0', alignItems: 'center' },
@@ -26,12 +26,13 @@ const styles = StyleSheet.create({
   tableCell: { fontSize: 6.5, color: '#333', paddingVertical: 3.5, paddingHorizontal: 3 },
   tableCellRight: { fontSize: 6.5, color: '#333', textAlign: 'right', paddingVertical: 3.5, paddingHorizontal: 3 },
   tableCellMono: { fontSize: 6.5, color: '#1e3a5f', fontFamily: 'Courier', paddingVertical: 3.5, paddingHorizontal: 3 },
-  colCode: { width: COL_W.code },
   colDesignation: { width: COL_W.designation },
   colU: { width: COL_W.u, textAlign: 'center' },
   colQteTot: { width: COL_W.qte, textAlign: 'right' },
   colPU: { width: COL_W.pu, textAlign: 'right' },
   colCout: { width: COL_W.cout, textAlign: 'right' },
+  designationNom: { fontSize: 6.5, color: '#333', fontWeight: 'bold' },
+  designationCode: { fontSize: 5.5, color: '#999', fontFamily: 'Courier', marginTop: 1 },
   totalRow: { flexDirection: 'row', backgroundColor: '#eef1f5', alignItems: 'center' },
   totalCell: { fontSize: 7, fontWeight: 'bold', color: '#1e3a5f', paddingVertical: 4, paddingHorizontal: 3 },
   totalsBox: { flexDirection: 'row', marginTop: 10, justifyContent: 'space-between' },
@@ -74,7 +75,6 @@ export function FicheTechniqueRapportPDF({ data }: { data: RapportFicheTechnique
         <Text style={styles.sectionTitle}>Récapitulatif des articles consommés</Text>
         <View style={styles.table}>
           <View style={styles.tableHeader}>
-            <Text style={[styles.tableHeaderCell, styles.colCode]}>Code article</Text>
             <Text style={[styles.tableHeaderCell, styles.colDesignation]}>Désignation</Text>
             <Text style={[styles.tableHeaderCell, styles.colU]}>U</Text>
             <Text style={[styles.tableHeaderCell, styles.colQteTot]}>Quantité totale</Text>
@@ -83,8 +83,10 @@ export function FicheTechniqueRapportPDF({ data }: { data: RapportFicheTechnique
           </View>
           {totalArticles.map((a, idx) => (
             <View key={idx} style={[styles.tableRow, idx % 2 === 1 ? styles.tableRowAlt : {}]}>
-              <Text style={[styles.tableCellMono, styles.colCode]}>{a.code_article || '-'}</Text>
-              <Text style={[styles.tableCell, styles.colDesignation]}>{a.nom}</Text>
+              <View style={[styles.tableCell, styles.colDesignation]}>
+                <Text style={styles.designationNom}>{a.nom}</Text>
+                <Text style={styles.designationCode}>{a.code_article || ''}</Text>
+              </View>
               <Text style={[styles.tableCell, styles.colU]}>{a.unite}</Text>
               <Text style={[styles.tableCellRight, styles.colQteTot]}>{fmt(a.quantiteTotale, 3)}</Text>
               <Text style={[styles.tableCellRight, styles.colPU]}>{formatCurrency(a.prixUnitaire)}</Text>
@@ -92,8 +94,8 @@ export function FicheTechniqueRapportPDF({ data }: { data: RapportFicheTechnique
             </View>
           ))}
           <View style={styles.totalRow}>
-            <Text style={[styles.totalCell, styles.colCode]}>TOTAL</Text>
-            <Text style={[styles.totalCell, { width: COL_W.designation + COL_W.u + COL_W.qte + COL_W.pu }]} />
+            <Text style={[styles.totalCell, styles.colDesignation]}>TOTAL</Text>
+            <Text style={[styles.totalCell, { width: COL_W.u + COL_W.qte + COL_W.pu }]} />
             <Text style={[styles.totalCell, styles.colCout]}>{formatCurrency(coutTotalFiche)}</Text>
           </View>
         </View>

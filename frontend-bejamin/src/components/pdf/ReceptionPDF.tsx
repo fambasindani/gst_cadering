@@ -39,8 +39,7 @@ const styles = StyleSheet.create({
   table: { marginTop: 4 },
   tableHeader: { flexDirection: 'row', backgroundColor: '#1e3a5f', padding: 6, borderRadius: 2 },
   tableHeaderCell: { color: '#fff', fontSize: 7.5, fontWeight: 'bold' },
-  colCode: { width: '18%' },
-  colProduit: { width: '34%' },
+  colProduit: { width: '52%' },
   colLot: { width: '20%' },
   colQte: { width: '10%', textAlign: 'right' },
   colPrix: { width: '18%', textAlign: 'right' },
@@ -48,6 +47,8 @@ const styles = StyleSheet.create({
   tableRowAlt: { backgroundColor: '#f9f9f9' },
   tableCell: { fontSize: 7.5, color: '#333' },
   tableCellRight: { fontSize: 7.5, color: '#333', textAlign: 'right' },
+  produitNom: { fontSize: 7.5, color: '#333', fontWeight: 'bold' },
+  produitCode: { fontSize: 6, color: '#999', marginTop: 1 },
   totalSection: { marginTop: 12, borderTop: '1 solid #ddd', paddingTop: 8, alignItems: 'flex-end' },
   totalRow: { flexDirection: 'row', marginBottom: 3 },
   totalLabel: { fontSize: 9, color: '#666', marginRight: 20, width: 100, textAlign: 'right' },
@@ -124,7 +125,6 @@ export function ReceptionPDF({ bon, reception }: Props) {
           <Text style={styles.sectionTitle}>Produits reçus</Text>
           <View style={styles.table}>
             <View style={styles.tableHeader}>
-              <Text style={[styles.tableHeaderCell, styles.colCode]}>Code</Text>
               <Text style={[styles.tableHeaderCell, styles.colProduit]}>Produit</Text>
               <Text style={[styles.tableHeaderCell, styles.colLot]}>Lot</Text>
               <Text style={[styles.tableHeaderCell, styles.colQte]}>Qté</Text>
@@ -132,8 +132,10 @@ export function ReceptionPDF({ bon, reception }: Props) {
             </View>
             {reception.lignes.map((l, i) => (
               <View key={l.id} style={[styles.tableRow, i % 2 === 1 ? styles.tableRowAlt : {}]}>
-                <Text style={[styles.tableCell, styles.colCode]}>{l.code_article || '-'}</Text>
-                <Text style={[styles.tableCell, styles.colProduit]}>{l.produit || '-'}</Text>
+                <View style={[styles.tableCell, styles.colProduit]}>
+                  <Text style={styles.produitNom}>{l.produit || '-'}</Text>
+                  <Text style={styles.produitCode}>{l.code_article || ''}</Text>
+                </View>
                 <Text style={[styles.tableCell, styles.colLot]}>{l.numero_lot || '-'}</Text>
                 <Text style={[styles.tableCellRight, styles.colQte]}>{l.quantite}</Text>
                 <Text style={[styles.tableCellRight, styles.colPrix]}>{formatMontant(l.prix_unitaire, deviseCode)}</Text>

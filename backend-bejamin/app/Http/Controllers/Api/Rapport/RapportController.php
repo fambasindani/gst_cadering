@@ -19,6 +19,20 @@ use Illuminate\Support\Facades\DB;
 class RapportController extends Controller
 {
     /**
+     * Trie un tableau de lignes par nom de produit (ordre alphabétique, insensible aux accents et à la casse).
+     */
+    private function trierAlphabetique(array &$lignes, string $champ = 'designation'): void
+    {
+        usort($lignes, function ($a, $b) use ($champ) {
+            $na = strtolower((string)($a[$champ] ?? ''));
+            $nb = strtolower((string)($b[$champ] ?? ''));
+            $na = @iconv('UTF-8', 'ASCII//TRANSLIT', $na) ?: $na;
+            $nb = @iconv('UTF-8', 'ASCII//TRANSLIT', $nb) ?: $nb;
+            return strcmp($na, $nb);
+        });
+    }
+
+    /**
      * Calcul automatique du tableau de variation stock
      */
     public function variationStockCalcul(Request $request)
@@ -461,9 +475,7 @@ class RapportController extends Controller
                 $totalValeurFinale += $qteFinale * $prixUnitaire;
             }
 
-            usort($lignes, function($a, $b) {
-                return $b['qte_finale'] - $a['qte_finale'];
-            });
+            $this->trierAlphabetique($lignes, 'designation');
             // Renumérotation après tri
             foreach ($lignes as $i => &$ligne) {
                 $ligne['numero'] = $i + 1;
@@ -649,9 +661,7 @@ class RapportController extends Controller
                 $totalValeurEcart += $ecart * $prixUnitaire;
             }
 
-            usort($lignes, function($a, $b) {
-                return $b['qte_physique'] - $a['qte_physique'];
-            });
+            $this->trierAlphabetique($lignes, 'designation');
             foreach ($lignes as $i => &$ligne) {
                 $ligne['numero'] = $i + 1;
             }
@@ -853,6 +863,8 @@ class RapportController extends Controller
                 ];
             }
 
+            $this->trierAlphabetique($lignes, 'designation');
+
             return response()->json([
                 'success' => true,
                 'data' => [
@@ -993,6 +1005,8 @@ class RapportController extends Controller
                     'statut' => $sortie->statut_validation,
                 ];
             }
+
+            $this->trierAlphabetique($lignes, 'article');
 
             return response()->json([
                 'success' => true,
@@ -1190,6 +1204,8 @@ class RapportController extends Controller
                 ];
             }
 
+            $this->trierAlphabetique($lignes, 'article');
+
             return response()->json([
                 'success' => true,
                 'data' => [
@@ -1332,6 +1348,14 @@ class RapportController extends Controller
                     ]
                 ];
             }
+
+            usort($data, function ($a, $b) {
+                $na = strtolower((string)($a['fournisseur']->nom ?? ''));
+                $nb = strtolower((string)($b['fournisseur']->nom ?? ''));
+                $na = @iconv('UTF-8', 'ASCII//TRANSLIT', $na) ?: $na;
+                $nb = @iconv('UTF-8', 'ASCII//TRANSLIT', $nb) ?: $nb;
+                return strcmp($na, $nb);
+            });
 
             return response()->json([
                 'success' => true,

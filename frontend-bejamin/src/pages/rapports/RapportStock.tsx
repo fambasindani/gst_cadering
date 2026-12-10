@@ -140,16 +140,10 @@ export function RapportStock() {
                   rows={pdfRows}
                   period={`Période : du ${formatDateFr(dateDebut)} au ${formatDateFr(dateFin)}`}
                   stats={[
-                    { label: 'Qté Initiale', value: formatNumber(stats?.total_qte_initiale ?? 0) },
-                    { label: 'Qté Entrée', value: formatNumber(stats?.total_qte_entree ?? 0) },
-                    { label: 'Qté Sortie', value: formatNumber(stats?.total_qte_sortie ?? 0) },
-                    { label: 'Qté Finale', value: formatNumber(stats?.total_qte_finale ?? 0) },
-                  ]}
-                  totals={[
-                    { label: 'Total initial', value: fmt(stats?.total_valeur_initiale ?? 0) },
-                    { label: 'Total entrées', value: fmt(stats?.total_valeur_entree ?? 0) },
-                    { label: 'Total sorties', value: fmt(stats?.total_valeur_sortie ?? 0) },
-                    { label: 'Total final', value: fmt(stats?.total_valeur_finale ?? 0) },
+                    { label: 'Valeur Initiale', value: fmt(stats?.total_valeur_initiale ?? 0) },
+                    { label: 'Valeur Entrée', value: fmt(stats?.total_valeur_entree ?? 0) },
+                    { label: 'Valeur Sortie', value: fmt(stats?.total_valeur_sortie ?? 0) },
+                    { label: 'Valeur Finale', value: fmt(stats?.total_valeur_finale ?? 0) },
                   ]}
                 />
               }

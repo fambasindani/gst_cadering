@@ -89,6 +89,51 @@ class InventaireController extends Controller
     }
 
     /**
+     * Stock théorique de tous les produits actifs pour un magasin (lecture seule).
+     */
+    public function theorique(Request $request)
+    {
+        try {
+            $magasinId = (int) $request->input('magasin_id');
+            if (!$magasinId) {
+                return response()->json(['success' => false, 'message' => 'Magasin requis'], 422);
+            }
+
+            $stocks = Lot::where('id_magasin', $magasinId)
+                ->where('statut_validation', 'VALIDÉ')
+                ->where('quantite_disponible', '>', 0)
+                ->selectRaw('id_produit, SUM(quantite_disponible) as stock')
+                ->groupBy('id_produit')
+                ->pluck('stock', 'id_produit');
+
+            $produits = Produit::where('actif', true)
+                ->orderBy('nom', 'asc')
+                ->get(['id', 'nom', 'code_article'])
+                ->map(function ($p) use ($stocks) {
+                    return [
+                        'id_produit' => (int) $p->id,
+                        'nom' => $p->nom,
+                        'code_article' => $p->code_article,
+                        'stock_theorique' => (int) ($stocks[$p->id] ?? 0),
+                    ];
+                })
+                ->values();
+
+            return response()->json([
+                'success' => true,
+                'data' => $produits,
+                'message' => 'Stock théorique récupéré avec succès'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la récupération du stock théorique',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
      * Créer un inventaire (saisie de comptage)
      */
     public function store(Request $request)

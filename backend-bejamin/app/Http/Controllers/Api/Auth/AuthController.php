@@ -46,13 +46,13 @@ class AuthController extends Controller
                 'table_cible' => 'utilisateurs',
                 'id_enregistrement' => $utilisateur->id,
                 'anciennes_valeurs' => null,
-                'nouvelles_valeurs' => json_encode([
+                'nouvelles_valeurs' => [
                     'email' => $utilisateur->email,
                     'nom' => $utilisateur->nom,
                     'prenom' => $utilisateur->prenom,
                     'role_id' => $utilisateur->id_role,
                     'magasin_id' => $utilisateur->id_magasin,
-                ]),
+                ],
                 'date_action' => now(),
                 'adresse_ip' => $request->ip(),
                 'user_agent' => $request->userAgent(),
@@ -109,11 +109,11 @@ class AuthController extends Controller
                     'table_cible' => 'auth',
                     'id_enregistrement' => 0,
                     'anciennes_valeurs' => null,
-                    'nouvelles_valeurs' => json_encode([
+                    'nouvelles_valeurs' => [
                         'email' => $validated['email'],
                         'status' => 'failed',
                         'reason' => 'email_not_found'
-                    ]),
+                    ],
                     'date_action' => now(),
                     'adresse_ip' => $request->ip(),
                     'user_agent' => $request->userAgent(),
@@ -134,11 +134,11 @@ class AuthController extends Controller
                     'table_cible' => 'auth',
                     'id_enregistrement' => $utilisateur->id,
                     'anciennes_valeurs' => null,
-                    'nouvelles_valeurs' => json_encode([
+                    'nouvelles_valeurs' => [
                         'email' => $validated['email'],
                         'status' => 'failed',
                         'reason' => 'wrong_password'
-                    ]),
+                    ],
                     'date_action' => now(),
                     'adresse_ip' => $request->ip(),
                     'user_agent' => $request->userAgent(),
@@ -159,11 +159,11 @@ class AuthController extends Controller
                     'table_cible' => 'auth',
                     'id_enregistrement' => $utilisateur->id,
                     'anciennes_valeurs' => null,
-                    'nouvelles_valeurs' => json_encode([
+                    'nouvelles_valeurs' => [
                         'email' => $validated['email'],
                         'status' => 'failed',
                         'reason' => 'account_disabled'
-                    ]),
+                    ],
                     'date_action' => now(),
                     'adresse_ip' => $request->ip(),
                     'user_agent' => $request->userAgent(),
@@ -185,12 +185,12 @@ class AuthController extends Controller
                 'table_cible' => 'auth',
                 'id_enregistrement' => $utilisateur->id,
                 'anciennes_valeurs' => null,
-                'nouvelles_valeurs' => json_encode([
+                'nouvelles_valeurs' => [
                     'email' => $utilisateur->email,
                     'status' => 'success',
                     'ip' => $request->ip(),
                     'user_agent' => $request->userAgent()
-                ]),
+                ],
                 'date_action' => now(),
                 'adresse_ip' => $request->ip(),
                 'user_agent' => $request->userAgent(),
@@ -249,10 +249,10 @@ class AuthController extends Controller
                     'table_cible' => 'auth',
                     'id_enregistrement' => $user->id,
                     'anciennes_valeurs' => null,
-                    'nouvelles_valeurs' => json_encode([
+                    'nouvelles_valeurs' => [
                         'email' => $user->email,
                         'status' => 'logout'
-                    ]),
+                    ],
                     'date_action' => now(),
                     'adresse_ip' => $request->ip(),
                     'user_agent' => $request->userAgent(),
@@ -355,10 +355,10 @@ class AuthController extends Controller
                 'table_cible' => 'utilisateurs',
                 'id_enregistrement' => $utilisateur->id,
                 'anciennes_valeurs' => null,
-                'nouvelles_valeurs' => json_encode([
+                'nouvelles_valeurs' => [
                     'email' => $utilisateur->email,
                     'method' => 'forgot_password',
-                ]),
+                ],
                 'date_action' => now(),
                 'adresse_ip' => $request->ip(),
                 'user_agent' => $request->userAgent(),

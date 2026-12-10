@@ -18,8 +18,7 @@ const styles = StyleSheet.create({
   table: { marginTop: 4 },
   tableHeader: { flexDirection: 'row', backgroundColor: '#1e3a5f', padding: 5 },
   tableHeaderCell: { color: '#fff', fontSize: 7.5, fontWeight: 'bold' },
-  colCode: { width: '14%' },
-  colNom: { width: '36%' },
+  colNom: { width: '50%' },
   colMagasin: { width: '20%' },
   colRendement: { width: '14%', textAlign: 'right' },
   colCoutTotal: { width: '16%', textAlign: 'right' },
@@ -27,6 +26,8 @@ const styles = StyleSheet.create({
   tableRowAlt: { backgroundColor: '#f9f9f9' },
   tableCell: { fontSize: 7.5, color: '#333' },
   tableCellRight: { fontSize: 7.5, color: '#333', textAlign: 'right' },
+  nomNom: { fontSize: 7.5, color: '#333', fontWeight: 'bold' },
+  nomCode: { fontSize: 6, color: '#999', fontFamily: 'Courier', marginTop: 1 },
   footer: { position: 'absolute', bottom: 30, left: 35, right: 35, borderTop: '1 solid #ddd', paddingTop: 6, flexDirection: 'row', justifyContent: 'space-between' },
   footerText: { fontSize: 7, color: '#999' },
   totalSection: { marginTop: 10, borderTop: '1 solid #ddd', paddingTop: 6, alignItems: 'flex-end' },
@@ -69,7 +70,6 @@ export function RapportRecettePDF({ fiches }: { fiches: FicheTechnique[] }) {
         <Text style={styles.sectionTitle}>Détail des fiches de recette</Text>
         <View style={styles.table}>
           <View style={styles.tableHeader}>
-            <Text style={[styles.tableHeaderCell, styles.colCode]}>Code</Text>
             <Text style={[styles.tableHeaderCell, styles.colNom]}>Nom</Text>
             <Text style={[styles.tableHeaderCell, styles.colMagasin]}>Magasin</Text>
             <Text style={[styles.tableHeaderCell, styles.colRendement]}>Rendement</Text>
@@ -77,8 +77,10 @@ export function RapportRecettePDF({ fiches }: { fiches: FicheTechnique[] }) {
           </View>
           {fiches.map((f, i) => (
             <View key={f.id} style={[styles.tableRow, i % 2 === 1 ? styles.tableRowAlt : {}]}>
-              <Text style={[styles.tableCell, styles.colCode]}>{f.code}</Text>
-              <Text style={[styles.tableCell, styles.colNom]}>{f.nom}</Text>
+              <View style={[styles.tableCell, styles.colNom]}>
+                <Text style={styles.nomNom}>{f.nom}</Text>
+                <Text style={styles.nomCode}>{f.code}</Text>
+              </View>
               <Text style={[styles.tableCell, styles.colMagasin]}>{f.magasin?.nom || '-'}</Text>
               <Text style={[styles.tableCellRight, styles.colRendement]}>{f.rendement}</Text>
               <Text style={[styles.tableCellRight, styles.colCoutTotal]}>{formatCurrency(f.cout_total)}</Text>

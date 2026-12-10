@@ -11,8 +11,10 @@ import { useToast } from '../hooks/useToast';
 import { periodeInventaireService } from '../services/periode-inventaire';
 import { inventaireService } from '../services/inventaire';
 import type { PeriodeInventaire, Ajustement } from '../types/validation';
+import { PDFDownloadLink } from '@react-pdf/renderer';
+import { AjustementsPDF } from '../components/pdf/AjustementsPDF';
 import {
-  Search, RefreshCw, FileText, Package, TrendingUp, TrendingDown, Minus, Loader2, Calendar,
+  Search, RefreshCw, FileText, Package, TrendingUp, TrendingDown, Minus, Loader2, Calendar, Printer,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 
@@ -215,6 +217,22 @@ export function Ajustement() {
                 {totalEcart > 0 ? '+' : ''}{totalEcart}
               </span>
             </div>
+
+            {ajustements.length > 0 && selectedPeriode && (
+              <div className="flex justify-end">
+                <PDFDownloadLink
+                  document={<AjustementsPDF periode={selectedPeriode} data={ajustements} totalEcart={totalEcart} />}
+                  fileName={`Ajustements_${(selectedPeriode.libelle || '').replace(/\s+/g, '-')}.pdf`}
+                >
+                  {({ loading: pdfLoading }) => (
+                    <Button variant="outline" size="sm" disabled={pdfLoading} className="border-royal-200 text-royal-700 hover:bg-royal-50">
+                      {pdfLoading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Printer className="w-4 h-4 mr-1.5" />}
+                      Imprimer (PDF)
+                    </Button>
+                  )}
+                </PDFDownloadLink>
+              </div>
+            )}
 
             {ajustements.length === 0 ? (
               <div className="text-center py-8 text-gray-500">

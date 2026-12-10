@@ -26,8 +26,7 @@ const styles = StyleSheet.create({
   table: { marginTop: 4 },
   tableHeader: { flexDirection: 'row', backgroundColor: '#1e3a5f', padding: 5 },
   tableHeaderCell: { color: '#fff', fontSize: 7, fontWeight: 'bold' },
-  colIngredient: { width: '18%' },
-  colDesignation: { width: '20%' },
+  colDesignation: { width: '38%' },
   colUnite: { width: '8%', textAlign: 'center' },
   colRend: { width: '8%', textAlign: 'right' },
   colPu: { width: '11%', textAlign: 'right' },
@@ -40,6 +39,8 @@ const styles = StyleSheet.create({
   tableCell: { fontSize: 7, color: '#333' },
   tableCellRight: { fontSize: 7, color: '#333', textAlign: 'right' },
   tableCellCenter: { fontSize: 7, color: '#333', textAlign: 'center' },
+  designationNom: { fontSize: 7, color: '#333', fontWeight: 'bold' },
+  designationCode: { fontSize: 6, color: '#999', marginTop: 1 },
   totalSection: { marginTop: 10, borderTop: '1 solid #ddd', paddingTop: 6, alignItems: 'flex-end' },
   totalRow: { flexDirection: 'row', marginBottom: 2 },
   totalLabel: { fontSize: 9, color: '#666', marginRight: 15, width: 100, textAlign: 'right' },
@@ -110,7 +111,6 @@ export function FicheTechniquePDF({ fiche }: { fiche: FicheTechnique }) {
           ) : (
             <View style={styles.table}>
               <View style={styles.tableHeader}>
-                <Text style={[styles.tableHeaderCell, styles.colIngredient]}>Code</Text>
                 <Text style={[styles.tableHeaderCell, styles.colDesignation]}>Désignation</Text>
                 <Text style={[styles.tableHeaderCell, styles.colUnite]}>Unité</Text>
                 <Text style={[styles.tableHeaderCell, styles.colRend]}>Rend %</Text>
@@ -122,8 +122,10 @@ export function FicheTechniquePDF({ fiche }: { fiche: FicheTechnique }) {
               </View>
               {lignes.map((l, i) => (
                 <View key={l.id} style={[styles.tableRow, i % 2 === 1 ? styles.tableRowAlt : {}]}>
-                  <Text style={[styles.tableCell, styles.colIngredient]}>{l.ingredient?.code_article || '-'}</Text>
-                  <Text style={[styles.tableCell, styles.colDesignation]}>{l.ingredient?.nom || '-'}</Text>
+                  <View style={[styles.tableCell, styles.colDesignation]}>
+                    <Text style={styles.designationNom}>{l.ingredient?.nom || '-'}</Text>
+                    <Text style={styles.designationCode}>{l.ingredient?.code_article || ''}</Text>
+                  </View>
                   <Text style={[styles.tableCellCenter, styles.colUnite]}>{l.unite?.symbole || '-'}</Text>
                   <Text style={[styles.tableCellRight, styles.colRend]}>{Number(l.rendement) || 0}</Text>
                   <Text style={[styles.tableCellRight, styles.colPu]}>{formatCurrency(l.prix_unitaire)}</Text>

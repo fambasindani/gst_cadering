@@ -247,6 +247,7 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
         Route::get('inventaires', [InventaireController::class, 'index'])->middleware('permission:config:inventaire:view');
         Route::post('inventaires', [InventaireController::class, 'store'])->middleware('permission:config:inventaire:create');
         Route::post('inventaires/bulk', [InventaireController::class, 'storeMultiple'])->middleware('permission:config:inventaire:create');
+        Route::get('inventaires/theorique', [InventaireController::class, 'theorique'])->middleware('permission:config:inventaire:view');
         Route::get('inventaires/{id}', [InventaireController::class, 'show'])->middleware('permission:config:inventaire:view');
         Route::put('inventaires/{id}', [InventaireController::class, 'update'])->middleware('permission:config:inventaire:update');
         Route::delete('inventaires/{id}', [InventaireController::class, 'destroy'])->middleware('permission:config:inventaire:delete');

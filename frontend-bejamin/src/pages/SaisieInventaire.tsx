@@ -66,6 +66,13 @@ export function SaisieInventaire() {
 
   const [actionLoading, setActionLoading] = useState<number | null>(null);
 
+  // Saisie rapide : liste scrollable de tous les produits avec stock théorique
+  const [theoriqueList, setTheoriqueList] = useState<{ id_produit: number; nom: string; code_article: string; stock_theorique: number }[]>([]);
+  const [physiqueMap, setPhysiqueMap] = useState<Record<string, string>>({});
+  const [theoriqueLoading, setTheoriqueLoading] = useState(false);
+  const [theoriqueSearch, setTheoriqueSearch] = useState('');
+  const [savingBulk, setSavingBulk] = useState(false);
+
   const handlePageSizeChange = (size: number) => { setPageSize(size); setCurrentPage(1); };
 
   const fetchPeriodes = useCallback(async () => {
@@ -104,6 +111,27 @@ export function SaisieInventaire() {
   }, []);
 
   useEffect(() => { fetchProduits(); fetchMagasins(); }, [fetchProduits, fetchMagasins]);
+
+  const fetchTheorique = useCallback(async (magasinId: string) => {
+    if (!magasinId) {
+      setTheoriqueList([]);
+      return;
+    }
+    setTheoriqueLoading(true);
+    try {
+      const res = await inventaireService.theorique(Number(magasinId));
+      if (res.success) {
+        setTheoriqueList(res.data);
+        setPhysiqueMap({});
+      }
+    } catch {
+      //
+    } finally {
+      setTheoriqueLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { fetchTheorique(idMagasin); }, [idMagasin, fetchTheorique]);
 
   const fetchData = useCallback(async () => {
     if (!selectedPeriodeId) {
@@ -265,6 +293,45 @@ export function SaisieInventaire() {
     }
   };
 
+  const handleBulkSubmit = async () => {
+    if (!selectedPeriodeId || !idMagasin) {
+      toast('Sélectionnez une période et un magasin', 'error');
+      return;
+    }
+    const lignes = theoriqueList
+      .filter((p) => {
+        const v = physiqueMap[String(p.id_produit)];
+        return v !== undefined && v !== '' && !Number.isNaN(Number(v));
+      })
+      .map((p) => ({
+        id_produit: p.id_produit,
+        stock_physique_compte: Number(physiqueMap[String(p.id_produit)]),
+      }));
+
+    if (lignes.length === 0) {
+      toast('Saisissez au moins une quantité physique', 'error');
+      return;
+    }
+
+    setSavingBulk(true);
+    try {
+      const res = await inventaireService.createMultiple({
+        id_periode_inventaire: Number(selectedPeriodeId),
+        id_magasin: Number(idMagasin),
+        lignes,
+      });
+      if (res.success) {
+        toast(res.message || 'Inventaires créés avec succès', 'success');
+        setPhysiqueMap({});
+        fetchData();
+      }
+    } catch (err: unknown) {
+      toast((err as { message?: string }).message || "Erreur lors de l'enregistrement", 'error');
+    } finally {
+      setSavingBulk(false);
+    }
+  };
+
   const periodesEnCours = periodes.filter((p) => p.statut === 'EN_COURS');
 
   const stats = {
@@ -356,6 +423,81 @@ export function SaisieInventaire() {
           </div>
         </CardContent>
       </Card>
+
+      {selectedPeriodeId && idMagasin && (
+        <Card className="border border-gray-200 shadow-sm overflow-hidden">
+          <div className="h-1 bg-gradient-to-r from-emerald-500 to-emerald-700" />
+          <CardHeader className="pb-3 bg-gradient-to-r from-emerald-50 to-emerald-100/30">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                <ClipboardList className="w-5 h-5 text-emerald-600" />
+                Saisie rapide (tous les produits)
+              </CardTitle>
+              <span className="text-sm text-gray-500">
+                {theoriqueLoading ? 'Chargement...' : `${theoriqueList.length} produit(s)`}
+              </span>
+            </div>
+          </CardHeader>
+          <CardContent className="p-4 space-y-3">
+            <Input
+              value={theoriqueSearch}
+              onChange={(e) => setTheoriqueSearch(e.target.value)}
+              placeholder="Rechercher un produit..."
+              className="h-10 border-gray-200 shadow-sm"
+            />
+            <div className="rounded-lg border border-gray-200 overflow-hidden">
+              <div className="max-h-[440px] overflow-y-auto">
+                <Table>
+                  <TableHeader className="bg-gray-50 sticky top-0 z-10">
+                    <TableRow>
+                      <TableHead className="font-semibold text-gray-600">Produit</TableHead>
+                      <TableHead className="text-right font-semibold text-gray-600 w-32">Stock théorique</TableHead>
+                      <TableHead className="text-right font-semibold text-gray-600 w-32">Stock physique</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {theoriqueList
+                      .filter((p) => {
+                        const q = theoriqueSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return p.nom.toLowerCase().includes(q) || p.code_article.toLowerCase().includes(q);
+                      })
+                      .map((p) => (
+                        <TableRow key={p.id_produit} className="hover:bg-royal-50/40 transition-colors">
+                          <TableCell>
+                            <div className="font-medium text-gray-900 text-sm">{p.nom}</div>
+                            <div className="text-xs text-gray-400 font-mono">{p.code_article}</div>
+                          </TableCell>
+                          <TableCell className="text-right font-mono text-sm text-gray-600">{p.stock_theorique}</TableCell>
+                          <TableCell>
+                            <Input
+                              type="number" step="0.001" min="0"
+                              value={physiqueMap[String(p.id_produit)] ?? ''}
+                              onChange={(e) => setPhysiqueMap((m) => ({ ...m, [String(p.id_produit)]: e.target.value }))}
+                              placeholder="0"
+                              className="text-right h-10 border-gray-200 shadow-sm"
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                onClick={handleBulkSubmit}
+                disabled={savingBulk || theoriqueLoading}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white h-11 px-6 shadow-sm"
+              >
+                {savingBulk ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+                {savingBulk ? 'Enregistrement...' : 'Enregistrer les quantités'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {selectedPeriodeId && data.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
