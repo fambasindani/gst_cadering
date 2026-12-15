@@ -40,7 +40,7 @@ export interface Inventaire {
   id_periode_inventaire: number;
   periode_inventaire?: { id: number; libelle: string } | null;
   id_produit: number;
-  produit?: { id: number; nom: string; code_article: string } | null;
+  produit?: { id: number; nom: string; code_article: string; categorie?: { id: number; nom: string } | null } | null;
   id_magasin: number;
   magasin?: { id: number; nom: string } | null;
   stock_theorique: number;

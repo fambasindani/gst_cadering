@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Fragment } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -196,20 +196,31 @@ export function RuptureStock() {
                   {displayed.map((item, i) => {
                     const manque = Math.max(0, item.seuil_alerte - item.quantite_totale);
                     const critique = item.quantite_totale === 0;
+                    const categorie = item.produit.categorie?.nom ?? '';
+                    const showHeader = i === 0 || (displayed[i - 1]?.produit?.categorie?.nom ?? '') !== categorie;
                     return (
-                      <TableRow key={item.produit.id} className={cn(
+                    <Fragment key={item.produit.id}>
+                      {showHeader && categorie && (
+                        <TableRow className="bg-royal-50/70 border-y border-royal-100">
+                          <TableCell colSpan={7} className="py-1.5">
+                            <span className="text-xs font-bold uppercase tracking-wide text-royal-700">{categorie}</span>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      <TableRow className={cn(
                         'transition-colors',
                         i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50',
                         critique ? 'bg-red-50/50 hover:bg-red-50' : 'hover:bg-royal-50/50'
                       )}>
                         <TableCell className="font-mono text-sm font-medium text-royal-700">{item.produit.code_article}</TableCell>
                         <TableCell className="font-medium text-gray-900">{item.produit.nom}</TableCell>
-                        <TableCell className="text-sm text-gray-600">{item.produit.categorie?.nom ?? '-'}</TableCell>
+                        <TableCell className="text-sm text-gray-600">{categorie || '-'}</TableCell>
                         <TableCell className={cn('text-right font-mono text-sm font-semibold', critique ? 'text-red-600' : 'text-amber-600')}>{item.quantite_totale}</TableCell>
                         <TableCell className="text-right font-mono text-sm text-gray-600">{item.seuil_alerte}</TableCell>
                         <TableCell className={cn('text-right font-mono text-sm font-semibold', critique ? 'text-red-600' : 'text-orange-600')}>{manque}</TableCell>
                         <TableCell className="text-right font-mono text-sm text-gray-600">{item.lots?.length ?? 0}</TableCell>
                       </TableRow>
+                    </Fragment>
                     );
                   })}
                 </TableBody>

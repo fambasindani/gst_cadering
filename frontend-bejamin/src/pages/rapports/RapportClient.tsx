@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, Fragment } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '../../components/ui/card';
 import {
@@ -108,6 +108,7 @@ export function RapportClient() {
       numero: String(l.numero),
       client: l.client,
       designation: l.designation,
+      categorie: l.categorie ?? '',
       article: l.article,
       unite: l.unite,
       prix_unitaire: String(devise === 'CDF' && tauxCdf != null ? (Number(l.prix_unitaire) * tauxCdf).toFixed(3) : l.prix_unitaire),
@@ -312,27 +313,37 @@ export function RapportClient() {
                   {displayed.map((l, i) => {
                     const valeur = Number(l.valeur) || 0;
                     const rejete = l.statut === 'REJETÉ';
+                    const showHeader = i === 0 || (displayed[i - 1]?.categorie ?? '') !== (l.categorie ?? '');
                     return (
-                    <TableRow key={l.numero} className={cn('hover:bg-royal-50/50 transition-colors', i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50', rejete && 'opacity-60')}>
-                      <TableCell className="text-sm font-medium text-gray-700">{l.numero}</TableCell>
-                      <TableCell className="font-medium text-gray-900 text-sm">{l.client}</TableCell>
-                      <TableCell className="font-medium text-gray-900">{l.designation}</TableCell>
-                      <TableCell className="text-sm text-gray-600 font-mono">{l.article}</TableCell>
-                      <TableCell className="text-sm text-gray-600">{l.unite}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-gray-700">{devise === 'CDF' && tauxCdf != null ? formatMoney(l.prix_unitaire * tauxCdf, 'CDF') : formatMoney(l.prix_unitaire, '$')}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-gray-700">{l.quantite}</TableCell>
-                      <TableCell className={cn('text-right font-mono text-sm font-semibold', rejete ? 'text-gray-500 line-through' : 'text-gray-900')}>{devise === 'CDF' && tauxCdf != null ? formatMoney(valeur * tauxCdf, 'CDF') : formatMoney(valeur, '$')}</TableCell>
-                      <TableCell><StatutMouvementBadge statut={l.statut} /></TableCell>
-                      <TableCell className="text-center">
-                        <button
-                          onClick={() => navigate(`/rapports/client/${l.id}`)}
-                          className="p-1.5 rounded-md text-gray-400 hover:text-royal-700 hover:bg-royal-50 transition-colors"
-                          title="Voir les détails"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                      </TableCell>
-                    </TableRow>
+                    <Fragment key={l.numero}>
+                      {showHeader && (l.categorie || (i === 0 && !l.categorie)) && (
+                        <TableRow className="bg-royal-50/70 border-y border-royal-100">
+                          <TableCell colSpan={10} className="py-1.5">
+                            <span className="text-xs font-bold uppercase tracking-wide text-royal-700">{l.categorie || 'Non classé'}</span>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      <TableRow className={cn('hover:bg-royal-50/50 transition-colors', i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50', rejete && 'opacity-60')}>
+                        <TableCell className="text-sm font-medium text-gray-700">{l.numero}</TableCell>
+                        <TableCell className="font-medium text-gray-900 text-sm">{l.client}</TableCell>
+                        <TableCell className="font-medium text-gray-900">{l.designation}</TableCell>
+                        <TableCell className="text-sm text-gray-600 font-mono">{l.article}</TableCell>
+                        <TableCell className="text-sm text-gray-600">{l.unite}</TableCell>
+                        <TableCell className="text-right font-mono text-sm text-gray-700">{devise === 'CDF' && tauxCdf != null ? formatMoney(l.prix_unitaire * tauxCdf, 'CDF') : formatMoney(l.prix_unitaire, '$')}</TableCell>
+                        <TableCell className="text-right font-mono text-sm text-gray-700">{l.quantite}</TableCell>
+                        <TableCell className={cn('text-right font-mono text-sm font-semibold', rejete ? 'text-gray-500 line-through' : 'text-gray-900')}>{devise === 'CDF' && tauxCdf != null ? formatMoney(valeur * tauxCdf, 'CDF') : formatMoney(valeur, '$')}</TableCell>
+                        <TableCell><StatutMouvementBadge statut={l.statut} /></TableCell>
+                        <TableCell className="text-center">
+                          <button
+                            onClick={() => navigate(`/rapports/client/${l.id}`)}
+                            className="p-1.5 rounded-md text-gray-400 hover:text-royal-700 hover:bg-royal-50 transition-colors"
+                            title="Voir les détails"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                        </TableCell>
+                      </TableRow>
+                    </Fragment>
                     );
                   })}
                 </TableBody>

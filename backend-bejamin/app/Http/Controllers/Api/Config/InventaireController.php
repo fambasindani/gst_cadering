@@ -30,7 +30,7 @@ class InventaireController extends Controller
             $sortBy = $request->input('sort_by', 'id');
             $sortOrder = $request->input('sort_order', 'desc');
 
-            $query = Inventaire::with(['periodeInventaire', 'produit', 'magasin', 'utilisateur']);
+            $query = Inventaire::with(['periodeInventaire', 'produit.categorie', 'magasin', 'utilisateur']);
 
             if ($search) {
                 $query->whereHas('produit', function ($q) use ($search) {
@@ -106,18 +106,30 @@ class InventaireController extends Controller
                 ->groupBy('id_produit')
                 ->pluck('stock', 'id_produit');
 
-            $produits = Produit::where('actif', true)
-                ->orderBy('nom', 'asc')
-                ->get(['id', 'nom', 'code_article'])
+            $produits = Produit::with('categorie')
+                ->where('actif', true)
+                ->get(['id', 'nom', 'code_article', 'id_categorie'])
                 ->map(function ($p) use ($stocks) {
                     return [
                         'id_produit' => (int) $p->id,
                         'nom' => $p->nom,
                         'code_article' => $p->code_article,
+                        'categorie' => $p->categorie->nom ?? '',
                         'stock_theorique' => (int) ($stocks[$p->id] ?? 0),
                     ];
-                })
-                ->values();
+                });
+
+            // Tri : Food et autres d'abord, Lessiviel en dernier, puis ordre alphabétique (insensible aux accents)
+            $collator = new \Collator('fr_FR');
+            $collator->setStrength(\Collator::PRIMARY);
+            $produits = $produits->sort(function ($a, $b) use ($collator) {
+                $aLessiviel = (($a['categorie'] ?? '') === 'Lessiviel') ? 1 : 0;
+                $bLessiviel = (($b['categorie'] ?? '') === 'Lessiviel') ? 1 : 0;
+                if ($aLessiviel !== $bLessiviel) {
+                    return $aLessiviel - $bLessiviel;
+                }
+                return $collator->compare($a['nom'], $b['nom']);
+            })->values();
 
             return response()->json([
                 'success' => true,

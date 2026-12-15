@@ -6,7 +6,7 @@ export const inventaireService = {
     api.get<InventaireListResponse>('/config/inventaires', { params }),
 
   theorique: (magasinId: number) =>
-    api.get<{ success: boolean; data: { id_produit: number; nom: string; code_article: string; stock_theorique: number }[]; message: string }>('/config/inventaires/theorique', { params: { magasin_id: String(magasinId) } }),
+    api.get<{ success: boolean; data: { id_produit: number; nom: string; code_article: string; categorie: string; stock_theorique: number }[]; message: string }>('/config/inventaires/theorique', { params: { magasin_id: String(magasinId) } }),
 
   get: (id: number) =>
     api.get<InventaireResponse>(`/config/inventaires/${id}`),

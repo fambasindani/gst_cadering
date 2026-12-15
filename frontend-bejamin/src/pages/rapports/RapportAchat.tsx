@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, Fragment } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '../../components/ui/card';
 import {
@@ -123,6 +123,7 @@ export function RapportAchat() {
     numero: String(l.numero),
     date: formatDateFr(l.date),
     article: l.article,
+    categorie: l.categorie ?? '',
     unite: l.unite,
     devise: l.devise,
     prix_unitaire: String(devise === 'CDF' && tauxCdf != null ? (Number(l.prix_unitaire) * tauxCdf).toFixed(3) : l.prix_unitaire),
@@ -338,27 +339,37 @@ export function RapportAchat() {
                 <TableBody>
                    {displayed.map((l, i) => {
                      const rejete = l.statut === 'REJETÉ';
+                     const showHeader = i === 0 || (displayed[i - 1]?.categorie ?? '') !== (l.categorie ?? '');
                      return (
-                    <TableRow key={l.numero} className={cn('hover:bg-royal-50/50 transition-colors', i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50', rejete && 'opacity-60')}>
-                      <TableCell className="text-sm font-medium text-gray-700">{l.numero}</TableCell>
-                      <TableCell className="text-sm text-gray-600">{formatDateFr(l.date)}</TableCell>
-                      <TableCell className="font-medium text-gray-900">{l.article}</TableCell>
-                      <TableCell className="text-sm text-gray-600">{l.unite}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-gray-700">{devise === 'CDF' && tauxCdf != null ? formatMoney(l.prix_unitaire * tauxCdf, 'CDF') : formatMoney(l.prix_unitaire, '$')}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-gray-700">{l.quantite}</TableCell>
-                      <TableCell className={cn('text-right font-mono text-sm font-semibold', rejete ? 'text-gray-500 line-through' : 'text-gray-900')}>{devise === 'CDF' && tauxCdf != null ? formatMoney(l.valeur * tauxCdf, 'CDF') : formatMoney(l.valeur, '$')}</TableCell>
-                      <TableCell className="text-sm text-gray-600">{l.fournisseur || '—'}</TableCell>
-                      <TableCell><StatutMouvementBadge statut={l.statut} /></TableCell>
-                      <TableCell>
-                        <button
-                          onClick={() => navigate(`/rapports/achat/${l.id}`)}
-                          className="p-1.5 rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
-                          title="Détails"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                      </TableCell>
-                    </TableRow>
+                    <Fragment key={l.numero}>
+                      {showHeader && (l.categorie || (i === 0 && !l.categorie)) && (
+                        <TableRow className="bg-royal-50/70 border-y border-royal-100">
+                          <TableCell colSpan={10} className="py-1.5">
+                            <span className="text-xs font-bold uppercase tracking-wide text-royal-700">{l.categorie || 'Non classé'}</span>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      <TableRow className={cn('hover:bg-royal-50/50 transition-colors', i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50', rejete && 'opacity-60')}>
+                        <TableCell className="text-sm font-medium text-gray-700">{l.numero}</TableCell>
+                        <TableCell className="text-sm text-gray-600">{formatDateFr(l.date)}</TableCell>
+                        <TableCell className="font-medium text-gray-900">{l.article}</TableCell>
+                        <TableCell className="text-sm text-gray-600">{l.unite}</TableCell>
+                        <TableCell className="text-right font-mono text-sm text-gray-700">{devise === 'CDF' && tauxCdf != null ? formatMoney(l.prix_unitaire * tauxCdf, 'CDF') : formatMoney(l.prix_unitaire, '$')}</TableCell>
+                        <TableCell className="text-right font-mono text-sm text-gray-700">{l.quantite}</TableCell>
+                        <TableCell className={cn('text-right font-mono text-sm font-semibold', rejete ? 'text-gray-500 line-through' : 'text-gray-900')}>{devise === 'CDF' && tauxCdf != null ? formatMoney(l.valeur * tauxCdf, 'CDF') : formatMoney(l.valeur, '$')}</TableCell>
+                        <TableCell className="text-sm text-gray-600">{l.fournisseur || '—'}</TableCell>
+                        <TableCell><StatutMouvementBadge statut={l.statut} /></TableCell>
+                        <TableCell>
+                          <button
+                            onClick={() => navigate(`/rapports/achat/${l.id}`)}
+                            className="p-1.5 rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
+                            title="Détails"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                        </TableCell>
+                      </TableRow>
+                    </Fragment>
                     );
                   })}
                 </TableBody>

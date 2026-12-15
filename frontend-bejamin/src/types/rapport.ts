@@ -30,6 +30,7 @@ export interface BonLivraisonRapport {
 export interface RapportStockLigne {
   numero: number;
   designation: string;
+  categorie?: string;
   code_article: string;
   unite: string;
   prix_unitaire: number;
@@ -47,6 +48,7 @@ export interface RapportStockLigne {
 export interface RapportStockPhysiqueLogiqueLigne {
   numero: number;
   designation: string;
+  categorie?: string;
   code_article: string;
   unite: string;
   prix_unitaire: number;
@@ -123,6 +125,7 @@ export interface RapportClientLigne {
   numero_commande: string;
   date_commande: string;
   designation: string;
+  categorie?: string;
   article: string;
   unite: string;
   prix_unitaire: number;
@@ -155,6 +158,7 @@ export interface RapportSortieLigne {
   numero: number;
   date: string;
   article: string;
+  categorie?: string;
   code_article: string;
   unite: string;
   prix_unitaire: number;
@@ -188,6 +192,7 @@ export interface RapportAchatLigne {
   date: string;
   fournisseur: string;
   article: string;
+  categorie?: string;
   code_article: string;
   unite: string;
   prix_unitaire: number;

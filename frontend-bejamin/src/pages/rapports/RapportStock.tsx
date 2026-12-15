@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Fragment } from 'react';
 import { Card, CardContent } from '../../components/ui/card';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -104,6 +104,7 @@ export function RapportStock() {
   const pdfRows = lignes.map((l) => ({
     numero: String(l.numero),
     designation: l.designation,
+    categorie: l.categorie ?? '',
     unite: l.unite,
     devise: l.devise,
     prix_unitaire: String(l.prix_unitaire),
@@ -277,22 +278,34 @@ export function RapportStock() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {displayed.map((l, i) => (
-                    <TableRow key={l.numero} className={cn('hover:bg-royal-50/50 transition-colors', i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50')}>
-                      <TableCell className="text-sm font-medium text-gray-700">{l.numero}</TableCell>
-                      <TableCell className="font-medium text-gray-900">{l.designation}</TableCell>
-                      <TableCell className="text-sm text-gray-600">{l.unite}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-gray-700">{formatMoney(l.prix_unitaire, '$')}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-gray-700">{formatNumber(l.qte_initiale)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-gray-700">{fmt(l.valeur_initiale)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-emerald-700">{formatNumber(l.qte_entree)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-emerald-700">{fmt(l.valeur_entree)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-red-700">{formatNumber(l.qte_sortie)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-red-700">{fmt(l.valeur_sortie)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm font-semibold text-gray-900">{formatNumber(l.qte_finale)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm font-semibold text-gray-900">{fmt(l.valeur_finale)}</TableCell>
-                    </TableRow>
-                  ))}
+                  {displayed.map((l, i) => {
+                    const showHeader = i === 0 || (displayed[i - 1]?.categorie ?? '') !== (l.categorie ?? '');
+                    return (
+                      <Fragment key={l.numero}>
+                        {showHeader && (l.categorie || (i === 0 && !l.categorie)) && (
+                          <TableRow className="bg-royal-50/70 border-y border-royal-100">
+                            <TableCell colSpan={12} className="py-1.5">
+                              <span className="text-xs font-bold uppercase tracking-wide text-royal-700">{l.categorie || 'Non classé'}</span>
+                            </TableCell>
+                          </TableRow>
+                        )}
+                        <TableRow className={cn('hover:bg-royal-50/50 transition-colors', i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50')}>
+                          <TableCell className="text-sm font-medium text-gray-700">{l.numero}</TableCell>
+                          <TableCell className="font-medium text-gray-900">{l.designation}</TableCell>
+                          <TableCell className="text-sm text-gray-600">{l.unite}</TableCell>
+                          <TableCell className="text-right font-mono text-sm text-gray-700">{formatMoney(l.prix_unitaire, '$')}</TableCell>
+                          <TableCell className="text-right font-mono text-sm text-gray-700">{formatNumber(l.qte_initiale)}</TableCell>
+                          <TableCell className="text-right font-mono text-sm text-gray-700">{fmt(l.valeur_initiale)}</TableCell>
+                          <TableCell className="text-right font-mono text-sm text-emerald-700">{formatNumber(l.qte_entree)}</TableCell>
+                          <TableCell className="text-right font-mono text-sm text-emerald-700">{fmt(l.valeur_entree)}</TableCell>
+                          <TableCell className="text-right font-mono text-sm text-red-700">{formatNumber(l.qte_sortie)}</TableCell>
+                          <TableCell className="text-right font-mono text-sm text-red-700">{fmt(l.valeur_sortie)}</TableCell>
+                          <TableCell className="text-right font-mono text-sm font-semibold text-gray-900">{formatNumber(l.qte_finale)}</TableCell>
+                          <TableCell className="text-right font-mono text-sm font-semibold text-gray-900">{fmt(l.valeur_finale)}</TableCell>
+                        </TableRow>
+                      </Fragment>
+                    );
+                  })}
                 </TableBody>
               </Table>
               <DataTablePagination currentPage={currentPage} lastPage={lastPage} pageSize={pageSize} total={total} onPageChange={setCurrentPage} onPageSizeChange={setPageSize} />

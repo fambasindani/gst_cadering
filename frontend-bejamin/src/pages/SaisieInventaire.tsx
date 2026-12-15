@@ -67,7 +67,7 @@ export function SaisieInventaire() {
   const [actionLoading, setActionLoading] = useState<number | null>(null);
 
   // Saisie rapide : liste scrollable de tous les produits avec stock théorique
-  const [theoriqueList, setTheoriqueList] = useState<{ id_produit: number; nom: string; code_article: string; stock_theorique: number }[]>([]);
+  const [theoriqueList, setTheoriqueList] = useState<{ id_produit: number; nom: string; code_article: string; categorie: string; stock_theorique: number }[]>([]);
   const [physiqueMap, setPhysiqueMap] = useState<Record<string, string>>({});
   const [theoriqueLoading, setTheoriqueLoading] = useState(false);
   const [theoriqueSearch, setTheoriqueSearch] = useState('');
@@ -465,7 +465,14 @@ export function SaisieInventaire() {
                       .map((p) => (
                         <TableRow key={p.id_produit} className="hover:bg-royal-50/40 transition-colors">
                           <TableCell>
-                            <div className="font-medium text-gray-900 text-sm">{p.nom}</div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium text-gray-900 text-sm">{p.nom}</span>
+                              {p.categorie && (
+                                <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold', p.categorie === 'Lessiviel' ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700')}>
+                                  {p.categorie}
+                                </span>
+                              )}
+                            </div>
                             <div className="text-xs text-gray-400 font-mono">{p.code_article}</div>
                           </TableCell>
                           <TableCell className="text-right font-mono text-sm text-gray-600">{p.stock_theorique}</TableCell>

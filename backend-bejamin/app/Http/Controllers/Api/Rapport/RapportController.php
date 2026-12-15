@@ -19,16 +19,20 @@ use Illuminate\Support\Facades\DB;
 class RapportController extends Controller
 {
     /**
-     * Trie un tableau de lignes par nom de produit (ordre alphabétique, insensible aux accents et à la casse).
+     * Trie un tableau de lignes par nom de produit (ordre alphabétique, insensible aux accents et à la casse),
+     * en regroupant les catégories : Food et autres d'abord, « Lessiviel » en dernier.
      */
     private function trierAlphabetique(array &$lignes, string $champ = 'designation'): void
     {
-        usort($lignes, function ($a, $b) use ($champ) {
-            $na = strtolower((string)($a[$champ] ?? ''));
-            $nb = strtolower((string)($b[$champ] ?? ''));
-            $na = @iconv('UTF-8', 'ASCII//TRANSLIT', $na) ?: $na;
-            $nb = @iconv('UTF-8', 'ASCII//TRANSLIT', $nb) ?: $nb;
-            return strcmp($na, $nb);
+        $collator = new \Collator('fr_FR');
+        $collator->setStrength(\Collator::PRIMARY);
+        usort($lignes, function ($a, $b) use ($champ, $collator) {
+            $aLessiviel = (($a['categorie'] ?? '') === 'Lessiviel') ? 1 : 0;
+            $bLessiviel = (($b['categorie'] ?? '') === 'Lessiviel') ? 1 : 0;
+            if ($aLessiviel !== $bLessiviel) {
+                return $aLessiviel - $bLessiviel;
+            }
+            return $collator->compare((string)($a[$champ] ?? ''), (string)($b[$champ] ?? ''));
         });
     }
 
@@ -451,6 +455,7 @@ class RapportController extends Controller
                 $lignes[] = [
                     'numero' => $n,
                     'designation' => $produit->nom,
+                    'categorie' => $produit->categorie->nom ?? '',
                     'code_article' => $produit->code_article,
                     'unite' => $produit->unite->symbole ?? '-',
                     'prix_unitaire' => round($prixUnitaire, 3),
@@ -641,6 +646,7 @@ class RapportController extends Controller
                 $lignes[] = [
                     'numero' => $n,
                     'designation' => $produit->nom,
+                    'categorie' => $produit->categorie->nom ?? '',
                     'code_article' => $produit->code_article,
                     'unite' => $produit->unite->symbole ?? '-',
                     'prix_unitaire' => round($prixUnitaire, 3),
@@ -791,6 +797,7 @@ class RapportController extends Controller
 
             $query = MouvementStock::with([
                 'lot.produit.unite',
+                'lot.produit.categorie',
                 'lot.devise',
                 'partenaire',
             ])
@@ -853,6 +860,7 @@ class RapportController extends Controller
                     'numero_commande' => $sortie->reference_document,
                     'date_commande' => $sortie->date_mouvement,
                     'designation' => $produit->nom,
+                    'categorie' => optional($produit->categorie)->nom ?? '',
                     'article' => $produit->code_article,
                     'unite' => optional($produit->unite)->nom,
                     'prix_unitaire' => $prix,
@@ -918,6 +926,7 @@ class RapportController extends Controller
 
             $query = MouvementStock::with([
                 'lot.produit.unite',
+                'lot.produit.categorie',
                 'lot.magasin',
                 'lot.devise',
                 'typeMouvement',
@@ -990,6 +999,7 @@ class RapportController extends Controller
                     'numero' => $numero,
                     'date' => $sortie->date_mouvement,
                     'article' => $produit->nom,
+                    'categorie' => optional($produit->categorie)->nom ?? '',
                     'code_article' => $produit->code_article,
                     'unite' => optional($produit->unite)->nom,
                     'prix_unitaire' => $prix,
@@ -1120,6 +1130,7 @@ class RapportController extends Controller
 
             $query = MouvementStock::with([
                 'lot.produit.unite',
+                'lot.produit.categorie',
                 'lot.magasin',
                 'lot.devise',
                 'lot.partenaire',
@@ -1192,6 +1203,7 @@ class RapportController extends Controller
                     'date' => $entree->date_mouvement,
                     'fournisseur' => $fournisseur,
                     'article' => $produit->nom,
+                    'categorie' => optional($produit->categorie)->nom ?? '',
                     'code_article' => $produit->code_article,
                     'unite' => optional($produit->unite)->nom,
                     'prix_unitaire' => $prix,
@@ -1349,12 +1361,10 @@ class RapportController extends Controller
                 ];
             }
 
-            usort($data, function ($a, $b) {
-                $na = strtolower((string)($a['fournisseur']->nom ?? ''));
-                $nb = strtolower((string)($b['fournisseur']->nom ?? ''));
-                $na = @iconv('UTF-8', 'ASCII//TRANSLIT', $na) ?: $na;
-                $nb = @iconv('UTF-8', 'ASCII//TRANSLIT', $nb) ?: $nb;
-                return strcmp($na, $nb);
+            $collator = new \Collator('fr_FR');
+            $collator->setStrength(\Collator::PRIMARY);
+            usort($data, function ($a, $b) use ($collator) {
+                return $collator->compare((string)($a['fournisseur']->nom ?? ''), (string)($b['fournisseur']->nom ?? ''));
             });
 
             return response()->json([
@@ -1489,9 +1499,18 @@ class RapportController extends Controller
                 }
             }
 
-            // Trier par stock décroissant
-            usort($inventaireTheorique, function($a, $b) {
-                return $b['stock_theorique'] - $a['stock_theorique'];
+            // Trier : Food d'abord puis Lessiviel, puis ordre alphabétique (insensible aux accents)
+            $collator = new \Collator('fr_FR');
+            $collator->setStrength(\Collator::PRIMARY);
+            usort($inventaireTheorique, function($a, $b) use ($collator) {
+                $catA = (string)($a['produit']->categorie->nom ?? '');
+                $catB = (string)($b['produit']->categorie->nom ?? '');
+                $aLessiviel = ($catA === 'Lessiviel') ? 1 : 0;
+                $bLessiviel = ($catB === 'Lessiviel') ? 1 : 0;
+                if ($aLessiviel !== $bLessiviel) {
+                    return $aLessiviel - $bLessiviel;
+                }
+                return $collator->compare($a['produit']->nom, $b['produit']->nom);
             });
 
             return response()->json([
@@ -1785,7 +1804,18 @@ class RapportController extends Controller
                 }
             }
 
-            usort($ruptures, fn($a, $b) => $b['seuil_alerte'] - $a['seuil_alerte']);
+            $collator = new \Collator('fr_FR');
+            $collator->setStrength(\Collator::PRIMARY);
+            usort($ruptures, function($a, $b) use ($collator) {
+                $catA = (string)($a['produit']->categorie->nom ?? '');
+                $catB = (string)($b['produit']->categorie->nom ?? '');
+                $aLessiviel = ($catA === 'Lessiviel') ? 1 : 0;
+                $bLessiviel = ($catB === 'Lessiviel') ? 1 : 0;
+                if ($aLessiviel !== $bLessiviel) {
+                    return $aLessiviel - $bLessiviel;
+                }
+                return $collator->compare($a['produit']->nom, $b['produit']->nom);
+            });
 
             return response()->json([
                 'success' => true,
@@ -1865,10 +1895,17 @@ class RapportController extends Controller
                 }
             }
 
-            usort($stockBas, function($a, $b) {
-                $ecartA = $a['seuil_alerte'] - $a['quantite_totale'];
-                $ecartB = $b['seuil_alerte'] - $b['quantite_totale'];
-                return $ecartB - $ecartA;
+            $collator = new \Collator('fr_FR');
+            $collator->setStrength(\Collator::PRIMARY);
+            usort($stockBas, function($a, $b) use ($collator) {
+                $catA = (string)($a['produit']->categorie->nom ?? '');
+                $catB = (string)($b['produit']->categorie->nom ?? '');
+                $aLessiviel = ($catA === 'Lessiviel') ? 1 : 0;
+                $bLessiviel = ($catB === 'Lessiviel') ? 1 : 0;
+                if ($aLessiviel !== $bLessiviel) {
+                    return $aLessiviel - $bLessiviel;
+                }
+                return $collator->compare($a['produit']->nom, $b['produit']->nom);
             });
 
             $totalStockBas = count($stockBas);

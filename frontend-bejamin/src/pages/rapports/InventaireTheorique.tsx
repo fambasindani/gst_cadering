@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, Fragment } from 'react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
@@ -124,6 +124,15 @@ export function InventaireTheorique() {
   const totalPhysique = allData.reduce((s, i) => s + (i.stock_physique_compte || 0), 0);
   const totalEcart = allData.reduce((s, i) => s + (i.ecart || 0), 0);
   const totalEcartSaisie = allData.reduce((s, i) => s + ((i.ecart_saisie ?? i.ecart) || 0), 0);
+
+  const sortedData = [...data].sort((a, b) => {
+    const ca = a.produit?.categorie?.nom ?? '';
+    const cb = b.produit?.categorie?.nom ?? '';
+    const aLess = ca === 'Lessiviel' ? 1 : 0;
+    const bLess = cb === 'Lessiviel' ? 1 : 0;
+    if (aLess !== bLess) return aLess - bLess;
+    return (a.produit?.nom ?? '').localeCompare(b.produit?.nom ?? '', 'fr', { sensitivity: 'base' });
+  });
 
   const periodeLabel = periodes.find((p) => String(p.id) === selectedPeriodeId)?.libelle ?? '';
 
@@ -299,18 +308,32 @@ export function InventaireTheorique() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {data.map((inv, i) => (
-                      <TableRow key={inv.id} className={cn('hover:bg-royal-50/50 transition-colors', i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50')}>
-                        <TableCell className="font-medium text-gray-900">{inv.produit?.nom || '-'}</TableCell>
-                        <TableCell className="font-mono text-sm text-gray-600">{inv.produit?.code_article || '-'}</TableCell>
-                        <TableCell className="text-sm text-gray-600">{inv.magasin?.nom || '-'}</TableCell>
-                        <TableCell className="text-right font-mono text-sm text-gray-600">{inv.stock_theorique}</TableCell>
-                        <TableCell className="text-right font-mono text-sm text-gray-600">{inv.stock_physique_compte}</TableCell>
-                        <TableCell className="text-center">{getEcartDisplay(inv.ecart)}</TableCell>
-                        <TableCell className="text-center">{getEcartDisplay(inv.ecart_saisie ?? inv.ecart)}</TableCell>
-                        <TableCell className="text-sm text-gray-500 max-w-[200px] truncate">{inv.commentaire || '-'}</TableCell>
-                      </TableRow>
-                    ))}
+                    {sortedData.map((inv, i) => {
+                      const categorie = inv.produit?.categorie?.nom ?? '';
+                      const prevCategorie = i > 0 ? (sortedData[i - 1]?.produit?.categorie?.nom ?? '') : null;
+                      const showHeader = prevCategorie === null ? !!categorie : prevCategorie !== categorie;
+                      return (
+                        <Fragment key={inv.id}>
+                          {showHeader && categorie && (
+                            <TableRow className="bg-royal-50/70 border-y border-royal-100">
+                              <TableCell colSpan={8} className="py-1.5">
+                                <span className="text-xs font-bold uppercase tracking-wide text-royal-700">{categorie}</span>
+                              </TableCell>
+                            </TableRow>
+                          )}
+                          <TableRow className={cn('hover:bg-royal-50/50 transition-colors', i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50')}>
+                            <TableCell className="font-medium text-gray-900">{inv.produit?.nom || '-'}</TableCell>
+                            <TableCell className="font-mono text-sm text-gray-600">{inv.produit?.code_article || '-'}</TableCell>
+                            <TableCell className="text-sm text-gray-600">{inv.magasin?.nom || '-'}</TableCell>
+                            <TableCell className="text-right font-mono text-sm text-gray-600">{inv.stock_theorique}</TableCell>
+                            <TableCell className="text-right font-mono text-sm text-gray-600">{inv.stock_physique_compte}</TableCell>
+                            <TableCell className="text-center">{getEcartDisplay(inv.ecart)}</TableCell>
+                            <TableCell className="text-center">{getEcartDisplay(inv.ecart_saisie ?? inv.ecart)}</TableCell>
+                            <TableCell className="text-sm text-gray-500 max-w-[200px] truncate">{inv.commentaire || '-'}</TableCell>
+                          </TableRow>
+                        </Fragment>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>

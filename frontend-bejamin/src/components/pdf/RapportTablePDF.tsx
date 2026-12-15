@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 
@@ -20,6 +21,8 @@ const styles = StyleSheet.create({
   tableRowAlt: { backgroundColor: '#f9f9f9' },
   tableCell: { fontSize: 6.5, color: '#333', paddingHorizontal: 2 },
   tableCellRight: { fontSize: 6.5, color: '#333', textAlign: 'right', paddingHorizontal: 2 },
+  categoryRow: { flexDirection: 'row', backgroundColor: '#eef2f7', paddingVertical: 3, paddingHorizontal: 3, marginTop: 3 },
+  categoryLabel: { fontSize: 7, fontWeight: 'bold', color: '#1e3a5f', textTransform: 'uppercase' },
   footer: { position: 'absolute', bottom: 25, left: 25, right: 25, borderTop: '1 solid #ddd', paddingTop: 5, flexDirection: 'row', justifyContent: 'space-between' },
   footerText: { fontSize: 6.5, color: '#999' },
   totalSection: { marginTop: 8, borderTop: '1 solid #ddd', paddingTop: 5, alignItems: 'flex-end' },
@@ -85,15 +88,25 @@ export function RapportTablePDF({ title, subtitle, period, orientation = 'portra
               </Text>
             ))}
           </View>
-          {rows.map((row, i) => (
-            <View key={i} style={[styles.tableRow, i % 2 === 1 ? styles.tableRowAlt : {}]}>
-              {columns.map((col) => (
-                <Text key={col.key} style={[{ width: col.width, textAlign: col.align || 'left' }, col.align === 'right' ? styles.tableCellRight : styles.tableCell]}>
-                  {col.render(row)}
-                </Text>
-              ))}
-            </View>
-          ))}
+          {rows.map((row, i) => {
+            const showCategory = i === 0 || (rows[i - 1]?.categorie ?? '') !== (row.categorie ?? '');
+            return (
+              <Fragment key={i}>
+                {showCategory && row.categorie ? (
+                  <View style={styles.categoryRow}>
+                    <Text style={styles.categoryLabel}>{row.categorie}</Text>
+                  </View>
+                ) : null}
+                <View style={[styles.tableRow, i % 2 === 1 ? styles.tableRowAlt : {}]}>
+                  {columns.map((col) => (
+                    <Text key={col.key} style={[{ width: col.width, textAlign: col.align || 'left' }, col.align === 'right' ? styles.tableCellRight : styles.tableCell]}>
+                      {col.render(row)}
+                    </Text>
+                  ))}
+                </View>
+              </Fragment>
+            );
+          })}
         </View>
 
         {totals && totals.length > 0 && (
