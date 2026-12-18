@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Rapport\RapportController;
 use App\Http\Controllers\Api\Facturation\AvoirController;
 use App\Http\Controllers\Api\Dashboard\DashboardController;
 use App\Http\Controllers\Api\Audit\AuditController;
+use App\Http\Controllers\Api\Audit\SuiviActiviteStockController;
 use App\Http\Controllers\Api\Config\{
     UniteController,
     MagasinController,
@@ -448,5 +449,12 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
         Route::delete('purger', [AuditController::class, 'purger'])->middleware('permission:audit:delete');
 
         Route::get('{id}', [AuditController::class, 'show'])->middleware('permission:audit:view')->where('id', '[0-9]+');
+    });
+
+    Route::prefix('alertes-activite')->group(function () {
+        Route::get('/', [SuiviActiviteStockController::class, 'index'])->middleware('permission:audit:alertes_activite:view');
+        Route::get('statistiques', [SuiviActiviteStockController::class, 'statistiques'])->middleware('permission:audit:alertes_activite:view');
+        Route::get('export', [SuiviActiviteStockController::class, 'export'])->middleware('permission:audit:alertes_activite:view');
+        Route::patch('{id}/statut', [SuiviActiviteStockController::class, 'updateStatut'])->middleware('permission:audit:alertes_activite:update');
     });
 });

@@ -118,6 +118,18 @@ export function RapportStock() {
     valeur_finale: fmt(Number(l.valeur_finale)),
   }));
 
+  // Récapitulatif des valeurs par catégorie (Food / Lessiviel / Total) pour le PDF
+  const sumVal = (rows: typeof lignes, field: 'valeur_initiale' | 'valeur_entree' | 'valeur_sortie' | 'valeur_finale') =>
+    rows.reduce((acc, r) => acc + (r[field] || 0), 0);
+  const foodRows = lignes.filter((l) => (l.categorie ?? '') === 'Food');
+  const lessivielRows = lignes.filter((l) => (l.categorie ?? '') === 'Lessiviel');
+  const valueSummary = [
+    { label: 'Valeur initiale', food: fmt(sumVal(foodRows, 'valeur_initiale')), lessiviel: fmt(sumVal(lessivielRows, 'valeur_initiale')), total: fmt(stats?.total_valeur_initiale ?? 0) },
+    { label: 'Valeur entrée', food: fmt(sumVal(foodRows, 'valeur_entree')), lessiviel: fmt(sumVal(lessivielRows, 'valeur_entree')), total: fmt(stats?.total_valeur_entree ?? 0) },
+    { label: 'Valeur sortie', food: fmt(sumVal(foodRows, 'valeur_sortie')), lessiviel: fmt(sumVal(lessivielRows, 'valeur_sortie')), total: fmt(stats?.total_valeur_sortie ?? 0) },
+    { label: 'Valeur finale', food: fmt(sumVal(foodRows, 'valeur_finale')), lessiviel: fmt(sumVal(lessivielRows, 'valeur_finale')), total: fmt(stats?.total_valeur_finale ?? 0) },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -146,6 +158,7 @@ export function RapportStock() {
                     { label: 'Valeur Sortie', value: fmt(stats?.total_valeur_sortie ?? 0) },
                     { label: 'Valeur Finale', value: fmt(stats?.total_valeur_finale ?? 0) },
                   ]}
+                  valueSummary={valueSummary}
                 />
               }
               fileName="rapport-de-stock.pdf"

@@ -15,6 +15,10 @@ import { cn } from '../../lib/utils';
 import { formatCurrency } from '../../lib/format';
 import { DataTablePagination } from '../../components/ui/DataTablePagination';
 
+function formatQte(v: number | string | null | undefined): string {
+  return (Number(v) || 0).toFixed(2);
+}
+
 export function ConsommationClientDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -125,7 +129,7 @@ export function ConsommationClientDetails() {
           iconBg="bg-emerald-100"
           iconColor="text-emerald-700"
           label="Produits consommés"
-          value={String(stats?.total_produits ?? 0)}
+          value={formatQte(stats?.total_produits ?? 0)}
         />
         <SummaryCard
           icon={<DollarSign className="w-5 h-5" />}
@@ -139,7 +143,7 @@ export function ConsommationClientDetails() {
           iconBg="bg-purple-100"
           iconColor="text-purple-700"
           label="Moy. produits/sortie"
-          value={String(stats?.moyenne_par_sortie ?? 0)}
+          value={formatQte(stats?.moyenne_par_sortie ?? 0)}
         />
       </div>
 
@@ -168,7 +172,7 @@ export function ConsommationClientDetails() {
                   <TableRow key={d.produit?.id ?? i} className={cn('hover:bg-royal-50/50 transition-colors', i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50')}>
                     <TableCell className="font-medium text-gray-900">{d.produit?.nom || '-'}</TableCell>
                     <TableCell className="text-sm text-gray-500 font-mono">{d.produit?.code_article || '-'}</TableCell>
-                    <TableCell className="text-right font-mono text-sm text-gray-600">{d.quantite_totale}</TableCell>
+                    <TableCell className="text-right font-mono text-sm text-gray-600">{formatQte(d.quantite_totale)}</TableCell>
                     <TableCell className="text-right font-mono text-sm text-gray-600">{d.nombre_sorties}</TableCell>
                     <TableCell className="text-right font-mono text-sm text-gray-600">{fmt(d.valeur_totale)}</TableCell>
                   </TableRow>
@@ -176,7 +180,7 @@ export function ConsommationClientDetails() {
                 {details.length > 0 && (
                   <TableRow className="bg-gray-100 font-bold">
                     <TableCell colSpan={2} className="text-right text-gray-700">TOTAL</TableCell>
-                    <TableCell className="text-right font-mono text-sm">{stats?.total_produits ?? 0}</TableCell>
+                    <TableCell className="text-right font-mono text-sm">{formatQte(stats?.total_produits ?? 0)}</TableCell>
                     <TableCell className="text-right font-mono text-sm">{stats?.total_sorties ?? 0}</TableCell>
                     <TableCell className="text-right font-mono text-sm">{fmt(stats?.total_valeur ?? 0)}</TableCell>
                   </TableRow>
@@ -225,7 +229,7 @@ export function ConsommationClientDetails() {
                           {m.lot?.magasin?.nom || '-'}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right font-mono text-sm text-gray-600">{Math.abs(m.quantite)}</TableCell>
+                      <TableCell className="text-right font-mono text-sm text-gray-600">{formatQte(Math.abs(m.quantite))}</TableCell>
                       <TableCell className="text-right font-mono text-sm text-gray-600">{fmt(prix)}</TableCell>
                       <TableCell className="text-right font-mono text-sm text-gray-600">{fmt(valeur)}</TableCell>
                     </TableRow>

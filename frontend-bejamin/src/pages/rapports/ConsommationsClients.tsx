@@ -21,6 +21,10 @@ import { formatCurrency } from '../../lib/format';
 import { DataTablePagination } from '../../components/ui/DataTablePagination';
 import { downloadCsv } from '../../lib/exportCsv';
 
+function formatQte(v: number | string | null | undefined): string {
+  return (Number(v) || 0).toFixed(2);
+}
+
 export function ConsommationsClients() {
   const navigate = useNavigate();
   const [data, setData] = useState<ConsommationsClientsData | null>(null);
@@ -98,7 +102,7 @@ export function ConsommationsClients() {
   const pdfRows = consommations.map((c) => ({
     client: c.client.nom,
     commandes: String(c.total_commandes),
-    produits: String(c.total_produits),
+    produits: formatQte(c.total_produits),
     moyenne: devise === 'CDF' && tauxCdf != null ? formatCurrency(c.moyenne_par_commande * tauxCdf, 'CDF') : formatCurrency(c.moyenne_par_commande, '$'),
   }));
 
@@ -126,11 +130,11 @@ export function ConsommationsClients() {
                   stats={[
                     { label: 'Total clients', value: String(stats?.total_clients ?? 0) },
                     { label: 'Total commandes', value: String(stats?.total_commandes ?? 0) },
-                    { label: 'Total produits', value: String(stats?.total_produits ?? 0) },
+                    { label: 'Total produits', value: formatQte(stats?.total_produits ?? 0) },
                   ]}
                   totals={[
                     { label: 'Total commandes', value: String(stats?.total_commandes ?? 0) },
-                    { label: 'Total produits', value: String(stats?.total_produits ?? 0) },
+                    { label: 'Total produits', value: formatQte(stats?.total_produits ?? 0) },
                   ]}
                 />
               }
@@ -244,7 +248,7 @@ export function ConsommationsClients() {
               </div>
               <div>
                 <p className="text-xs text-gray-500 font-medium">Total produits</p>
-                <p className="text-xl font-bold text-gray-900">{stats?.total_produits ?? 0}</p>
+                <p className="text-xl font-bold text-gray-900">{formatQte(stats?.total_produits ?? 0)}</p>
               </div>
             </div>
           </CardContent>
@@ -278,7 +282,7 @@ export function ConsommationsClients() {
                         {i + 1}
                       </span>
                       <span className="flex-1 truncate text-sm font-medium text-gray-800">{c.client.nom}</span>
-                      <span className="text-sm font-bold text-gray-900">{c.total_produits} produits</span>
+                      <span className="text-sm font-bold text-gray-900">{formatQte(c.total_produits)} produits</span>
                     </div>
                     <div className="mt-2 h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
                       <div
@@ -342,7 +346,7 @@ export function ConsommationsClients() {
                     <TableRow key={c.client.id} className={cn('hover:bg-royal-50/50 transition-colors', i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50')}>
                       <TableCell className="font-medium text-gray-900">{c.client.nom}</TableCell>
                       <TableCell className="text-right font-mono text-sm text-gray-600">{c.total_commandes}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-gray-600">{c.total_produits}</TableCell>
+                      <TableCell className="text-right font-mono text-sm text-gray-600">{formatQte(c.total_produits)}</TableCell>
                       <TableCell className="text-right font-mono text-sm text-gray-600">{devise === 'CDF' && tauxCdf != null ? formatCurrency(c.moyenne_par_commande * tauxCdf, 'CDF') : formatCurrency(c.moyenne_par_commande, '$')}</TableCell>
                       <TableCell className="text-center">
                         <button onClick={() => navigate(`/rapports/consommations/${c.client.id}`)} className="p-1.5 rounded-lg text-gray-400 hover:text-royal-700 hover:bg-royal-50 transition-colors" title="Voir les détails">

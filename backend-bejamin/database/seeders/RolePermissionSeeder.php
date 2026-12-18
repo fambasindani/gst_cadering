@@ -58,6 +58,8 @@ class RolePermissionSeeder extends Seeder
                 'config:partenaires:view',
                 // Notifications
                 'config:notifications:view', 'config:notifications:update',
+                // Alertes d'activité (audit)
+                'audit:alertes_activite:view', 'audit:alertes_activite:update',
                 // Rapports
                 'rapport:stock', 'rapport:commande', 'rapport:inventaire', 'rapport:client',
                 // Traçabilité

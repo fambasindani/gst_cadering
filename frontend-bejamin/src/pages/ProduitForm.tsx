@@ -233,7 +233,7 @@ export function ProduitForm() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <LabelIcon icon={Tag} error={fieldErrors.id_categorie}>Catégorie</LabelIcon>
+                    <LabelIcon icon={Tag} required error={fieldErrors.id_categorie}>Catégorie</LabelIcon>
                     <SearchableSelect
                       options={categories.map(c => ({ id: c.id, nom: c.nom }))}
                       value={values.id_categorie}

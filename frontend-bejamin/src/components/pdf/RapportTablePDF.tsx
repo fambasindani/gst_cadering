@@ -29,6 +29,16 @@ const styles = StyleSheet.create({
   totalRow: { flexDirection: 'row', marginBottom: 2 },
   totalLabel: { fontSize: 8, color: '#666', marginRight: 12, width: 110, textAlign: 'right' },
   totalValue: { fontSize: 8, fontWeight: 'bold', color: '#1e3a5f', width: 110, textAlign: 'right' },
+  summarySection: { marginTop: 10, borderTop: '2 solid #1e3a5f', paddingTop: 6 },
+  summaryTitle: { fontSize: 8.5, fontWeight: 'bold', color: '#1e3a5f', marginBottom: 5, textTransform: 'uppercase' },
+  summaryHeader: { flexDirection: 'row', backgroundColor: '#1e3a5f', paddingVertical: 4, paddingHorizontal: 4 },
+  summaryHeaderCell: { fontSize: 7, fontWeight: 'bold', color: '#fff' },
+  summaryRow: { flexDirection: 'row', paddingVertical: 4, paddingHorizontal: 4, borderBottom: '1 solid #eee', alignItems: 'center' },
+  summaryRowAlt: { backgroundColor: '#f7f9fc' },
+  summaryLabel: { fontSize: 7.5, color: '#444', fontWeight: 'bold' },
+  summaryCell: { fontSize: 7.5, color: '#333', textAlign: 'right' },
+  summaryCellTotal: { fontWeight: 'bold', color: '#1e3a5f' },
+  summaryCol: { width: 95, textAlign: 'right', paddingHorizontal: 3 },
 });
 
 export interface Column {
@@ -44,6 +54,13 @@ interface Stat {
   value: string;
 }
 
+interface ValueSummaryRow {
+  label: string;
+  food: string;
+  lessiviel: string;
+  total: string;
+}
+
 interface RapportTablePDFProps {
   title: string;
   subtitle?: string;
@@ -53,9 +70,10 @@ interface RapportTablePDFProps {
   rows: Record<string, string>[];
   stats?: Stat[];
   totals?: { label: string; value: string }[];
+  valueSummary?: ValueSummaryRow[];
 }
 
-export function RapportTablePDF({ title, subtitle, period, orientation = 'portrait', columns, rows, stats, totals }: RapportTablePDFProps) {
+export function RapportTablePDF({ title, subtitle, period, orientation = 'portrait', columns, rows, stats, totals, valueSummary }: RapportTablePDFProps) {
   return (
     <Document>
       <Page size="A4" orientation={orientation} style={styles.page}>
@@ -115,6 +133,26 @@ export function RapportTablePDF({ title, subtitle, period, orientation = 'portra
               <View key={i} style={styles.totalRow}>
                 <Text style={styles.totalLabel}>{t.label}</Text>
                 <Text style={styles.totalValue}>{t.value}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {valueSummary && valueSummary.length > 0 && (
+          <View style={styles.summarySection}>
+            <Text style={styles.summaryTitle}>Récapitulatif des valeurs par catégorie</Text>
+            <View style={styles.summaryHeader}>
+              <Text style={[styles.summaryHeaderCell, { flex: 1, paddingHorizontal: 4 }]}>Catégorie</Text>
+              <Text style={[styles.summaryHeaderCell, styles.summaryCol]}>Food</Text>
+              <Text style={[styles.summaryHeaderCell, styles.summaryCol]}>Lessiviel</Text>
+              <Text style={[styles.summaryHeaderCell, styles.summaryCol]}>Total</Text>
+            </View>
+            {valueSummary.map((r, i) => (
+              <View key={i} style={[styles.summaryRow, i % 2 === 1 ? styles.summaryRowAlt : {}]}>
+                <Text style={[styles.summaryLabel, { flex: 1, paddingHorizontal: 4 }]}>{r.label}</Text>
+                <Text style={[styles.summaryCell, styles.summaryCol]}>{r.food}</Text>
+                <Text style={[styles.summaryCell, styles.summaryCol]}>{r.lessiviel}</Text>
+                <Text style={[styles.summaryCell, styles.summaryCol, styles.summaryCellTotal]}>{r.total}</Text>
               </View>
             ))}
           </View>

@@ -195,6 +195,8 @@ class PermissionSeeder extends Seeder
             ['nom' => 'Voir les audits', 'code' => 'audit:view'],
             ['nom' => 'Exporter les audits', 'code' => 'audit:export'],
             ['nom' => 'Supprimer les audits', 'code' => 'audit:delete'],
+            ['nom' => 'Voir les alertes d\'activité', 'code' => 'audit:alertes_activite:view'],
+            ['nom' => 'Marquer les alertes d\'activité', 'code' => 'audit:alertes_activite:update'],
 
 
 

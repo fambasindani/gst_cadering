@@ -84,6 +84,7 @@ export function Header({ onMenuToggle }: HeaderProps) {
       '/rapports/consommations/:id': 'Détail consommation client',
       '/profil': 'Mon Profil',
       '/audit': 'Audit',
+      '/audit/alertes-activite': 'Alertes d\'activité',
     };
 
     if (routeTitles[path]) return routeTitles[path];

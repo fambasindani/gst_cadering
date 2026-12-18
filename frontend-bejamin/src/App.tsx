@@ -61,6 +61,7 @@ import { ConfigurationPermissions } from './pages/ConfigurationPermissions';
 import { ConfigurationPermissionForm } from './pages/ConfigurationPermissionForm';
 import { AuditList } from './pages/AuditList';
 import { AuditDetail } from './pages/AuditDetail';
+import { AlertesActivite } from './pages/AlertesActivite';
 import { MonProfil } from './pages/MonProfil';
 import { FicheTechniqueList } from './pages/FicheTechniqueList';
 import { FicheTechniqueForm } from './pages/FicheTechniqueForm';
@@ -219,6 +220,7 @@ function App() {
           <Route path="configuration/permissions/nouveau" element={<ConfigurationPermissionForm />} />
           <Route path="configuration/permissions/:id/modifier" element={<ConfigurationPermissionForm />} />
           <Route path="audit" element={<AuditList />} />
+          <Route path="audit/alertes-activite" element={<AlertesActivite />} />
           <Route path="audit/:id" element={<AuditDetail />} />
           <Route path="profil" element={<MonProfil />} />
         </Route>

@@ -197,7 +197,8 @@ class RapportController extends Controller
             $statut = $request->input('statut');
             $fournisseur = $request->input('fournisseur');
 
-            $query = BonCommande::with(['partenaire', 'magasinDestination', 'lignes.produit']);
+            $query = BonCommande::with(['partenaire', 'magasinDestination', 'lignes.produit'])
+                ->where('statut_validation', '!=', 'REJETÉ');
 
             if ($dateDebut) {
                 $query->whereDate('date_commande', '>=', $dateDebut);
@@ -291,7 +292,8 @@ class RapportController extends Controller
             $fournisseur = $request->input('fournisseur');
 
             $query = BonCommande::with(['partenaire', 'magasinDestination', 'lignes.produit'])
-                ->whereIn('statut', ['REÇU', 'REÇU PARTIELLEMENT']);
+                ->whereIn('statut', ['REÇU', 'REÇU PARTIELLEMENT'])
+                ->where('statut_validation', '!=', 'REJETÉ');
 
             if ($dateDebut) {
                 $query->whereDate('date_commande', '>=', $dateDebut);
@@ -873,6 +875,12 @@ class RapportController extends Controller
 
             $this->trierAlphabetique($lignes, 'designation');
 
+            // Renumérotation après tri
+            foreach ($lignes as $i => &$ligne) {
+                $ligne['numero'] = $i + 1;
+            }
+            unset($ligne);
+
             return response()->json([
                 'success' => true,
                 'data' => [
@@ -1017,6 +1025,12 @@ class RapportController extends Controller
             }
 
             $this->trierAlphabetique($lignes, 'article');
+
+            // Renumérotation après tri
+            foreach ($lignes as $i => &$ligne) {
+                $ligne['numero'] = $i + 1;
+            }
+            unset($ligne);
 
             return response()->json([
                 'success' => true,
@@ -1218,6 +1232,12 @@ class RapportController extends Controller
 
             $this->trierAlphabetique($lignes, 'article');
 
+            // Renumérotation après tri
+            foreach ($lignes as $i => &$ligne) {
+                $ligne['numero'] = $i + 1;
+            }
+            unset($ligne);
+
             return response()->json([
                 'success' => true,
                 'data' => [
@@ -1314,7 +1334,8 @@ class RapportController extends Controller
             $query = Partenaire::with([
                 'produits',
                 'bonCommandes' => function($q) use ($dateDebut, $dateFin) {
-                    $q->whereIn('statut', ['REÇU', 'REÇU PARTIELLEMENT']);
+                    $q->whereIn('statut', ['REÇU', 'REÇU PARTIELLEMENT'])
+                      ->where('statut_validation', '!=', 'REJETÉ');
                     if ($dateDebut) {
                         $q->whereDate('date_commande', '>=', $dateDebut);
                     }
@@ -1653,12 +1674,17 @@ class RapportController extends Controller
                 }
 
                 if ($totalSorties > 0) {
+                    $details = array_map(function ($d) {
+                        $d['quantite_totale'] = round($d['quantite_totale'], 2);
+                        return $d;
+                    }, array_values($detailsParProduit));
+
                     $consommations[] = [
                         'client' => $client,
                         'total_commandes' => $totalSorties,
-                        'total_produits' => $totalProduits,
+                        'total_produits' => round($totalProduits, 2),
                         'moyenne_par_commande' => round($totalProduits / $totalSorties, 2),
-                        'details_produits' => array_values($detailsParProduit),
+                        'details_produits' => $details,
                     ];
                 }
             }
@@ -1732,16 +1758,22 @@ class RapportController extends Controller
 
             usort($detailsParProduit, fn($a, $b) => $b['valeur_totale'] <=> $a['valeur_totale']);
 
+            $details = array_map(function ($d) {
+                $d['quantite_totale'] = round($d['quantite_totale'], 2);
+                $d['valeur_totale'] = round($d['valeur_totale'], 2);
+                return $d;
+            }, array_values($detailsParProduit));
+
             return response()->json([
                 'success' => true,
                 'data' => [
                     'client' => $client,
                     'mouvements' => $mouvements,
-                    'details_produits' => array_values($detailsParProduit),
+                    'details_produits' => $details,
                     'statistiques' => [
                         'total_sorties' => $mouvements->count(),
-                        'total_produits' => $totalProduits,
-                        'total_valeur' => $totalValeur,
+                        'total_produits' => round($totalProduits, 2),
+                        'total_valeur' => round($totalValeur, 2),
                         'moyenne_par_sortie' => $mouvements->count() > 0 ? round($totalProduits / $mouvements->count(), 2) : 0,
                     ]
                 ],

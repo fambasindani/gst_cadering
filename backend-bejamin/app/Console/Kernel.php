@@ -14,6 +14,7 @@ class Kernel extends ConsoleKernel
     {
         $schedule->command('notifications:generate')->everyFiveMinutes();
         $schedule->command('lots:marquer-perimes')->dailyAt('01:00');
+        $schedule->command('stock:verifier-activite')->dailyAt('23:55');
     }
 
     /**

@@ -61,8 +61,15 @@ export function Sidebar({ isOpen, onClose, isMobile }: SidebarProps) {
     );
   };
 
-  const isActive = (path: string) => {
-    return location.pathname === path || location.pathname.startsWith(path + '/');
+  const isActive = (path: string, siblings?: { path: string }[]) => {
+    const p = location.pathname;
+    const matches = (x: string) => p === x || p.startsWith(x + '/');
+    if (!matches(path)) return false;
+    // Si un chemin frère plus spécifique correspond aussi, on ne garde que celui-là
+    if (siblings && siblings.some((s) => s.path !== path && matches(s.path) && s.path.length > path.length)) {
+      return false;
+    }
+    return true;
   };
   const isParentActive = (item: MenuItemType) => {
     if (location.pathname === item.path) return true;
@@ -235,7 +242,7 @@ export function Sidebar({ isOpen, onClose, isMobile }: SidebarProps) {
                           onClick={handleLinkClick}
                           className={cn(
                             'flex items-center px-3 py-2 rounded-sm text-sm transition-colors',
-                            isActive(subItem.path)
+                            isActive(subItem.path, item.subItems)
                               ? 'bg-royal-700 text-white'
                               : 'text-royal-400 hover:text-white hover:bg-royal-800',
                           )}

@@ -11,6 +11,7 @@ const typeIcons: Record<string, React.ElementType> = {
   lot_peremption_proche: AlertTriangle,
   lots_perimes: AlertTriangle,
   stock_bas: PackageMinus,
+  alerte_activite: AlertTriangle,
 };
 
 const typeColors: Record<string, string> = {
@@ -19,6 +20,7 @@ const typeColors: Record<string, string> = {
   lot_peremption_proche: 'text-red-600 bg-red-50',
   lots_perimes: 'text-red-700 bg-red-100',
   stock_bas: 'text-orange-600 bg-orange-50',
+  alerte_activite: 'text-red-600 bg-red-50',
 };
 
 function timeAgo(dateStr: string) {
@@ -106,6 +108,7 @@ export function NotificationPanel() {
       lot_peremption_proche: '/stock/lot-serie?peremption_proche=1&jours=30',
       lots_perimes: '/stock/lot-serie?perimes=1',
       stock_bas: '/rapports/stock-bas',
+      alerte_activite: '/audit/alertes-activite',
     };
     const route = typeRoutes[n.type];
     if (route) {

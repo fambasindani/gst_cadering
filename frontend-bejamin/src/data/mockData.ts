@@ -126,6 +126,7 @@ subItems: [
     permission: 'audit:view',
     subItems: [
       { title: 'Journal', path: '/audit', permission: 'audit:view' },
+      { title: 'Alertes d\'activité', path: '/audit/alertes-activite', permission: 'audit:alertes_activite:view' },
       { title: 'Période inventaire', path: '/validation/periode-inventaire', permission: 'config:periode_inventaire:view' },
       { title: 'Saisie inventaire', path: '/validation/saisie-inventaire', permission: 'config:inventaire:create' },
       { title: 'Ajustement', path: '/validation/ajustement', permission: 'config:inventaire:view' },
