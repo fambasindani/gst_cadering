@@ -23,6 +23,12 @@ export const produitService = {
   toggle: (id: number) =>
     api.patch<ProduitResponse>(`/config/produits/${id}/toggle`),
 
+  valider: (id: number) =>
+    api.patch<ProduitResponse>(`/config/produits/${id}/valider`),
+
+  rejeter: (id: number) =>
+    api.patch<ProduitResponse>(`/config/produits/${id}/rejeter`),
+
   getStock: (id: number) =>
     api.get<StockResponse>(`/config/produits/${id}/stock`),
 

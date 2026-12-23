@@ -11,7 +11,7 @@ import {
   FileText, User, Clock, CheckCircle, DollarSign,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { formatCurrency } from '../../lib/format';
+import { formatCurrency, formatNumber } from '../../lib/format';
 
 export function RapportSortieDetails() {
   const { id } = useParams<{ id: string }>();
@@ -96,7 +96,7 @@ export function RapportSortieDetails() {
           iconBg="bg-royal-100"
           iconColor="text-royal-700"
           label="Quantité"
-          value={String(mouvement.quantite)}
+          value={formatNumber(mouvement.quantite)}
           sub={produit?.unite?.nom || ''}
         />
         <SummaryCard
@@ -156,7 +156,7 @@ export function RapportSortieDetails() {
             <CardContent className="p-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <InfoRow icon={<Calendar className="w-4 h-4 text-gray-500" />} label="Date" value={mouvement.date_mouvement ? new Date(mouvement.date_mouvement).toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : '-'} />
-                <InfoRow icon={<Package className="w-4 h-4 text-gray-500" />} label="Quantité" value={String(mouvement.quantite)} />
+                <InfoRow icon={<Package className="w-4 h-4 text-gray-500" />} label="Quantité" value={formatNumber(mouvement.quantite)} />
                 <InfoRow icon={<DollarSign className="w-4 h-4 text-gray-500" />} label="Valeur" value={formatCurrency(valeur, deviseCode)} />
                 <InfoRow icon={<Hash className="w-4 h-4 text-gray-500" />} label="N° lot" value={lot?.numero_lot || '-'} />
                 {mouvement.reference_document && (

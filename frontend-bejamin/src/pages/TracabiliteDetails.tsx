@@ -11,6 +11,7 @@ import { PDFDownloadLink } from '@react-pdf/renderer';
 import { TracabilitePDF } from '../components/pdf/TracabilitePDF';
 import { ArrowLeft, Package, Calendar, User, Building2, Hash, Edit3, Trash2, Printer } from 'lucide-react';
 import { ConfirmModal } from '../components/ui/confirm-modal';
+import { formatNumber } from '../lib/format';
 
 export function TracabiliteDetails() {
   const navigate = useNavigate();
@@ -163,7 +164,7 @@ export function TracabiliteDetails() {
             <InfoItem icon={User} label="Enregistré par" value={data.utilisateur?.full_name} />
             <InfoItem icon={Package} label="Lot" value={data.lot?.numero_lot} mono />
             <InfoItem icon={Package} label="Produit" value={data.lot?.produit?.nom} />
-            <InfoItem icon={Hash} label="Quantité" value={String(data.quantite)} />
+            <InfoItem icon={Hash} label="Quantité" value={formatNumber(data.quantite)} />
           </CardContent>
         </Card>
 

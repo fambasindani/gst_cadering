@@ -8,6 +8,7 @@ use App\Models\FicheTechniqueMenuPartie;
 use App\Models\FicheTechniqueMenuItem;
 use App\Helpers\CodeGenerator;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 
@@ -74,15 +75,28 @@ class FicheTechniqueMenuController extends Controller
                 'parties.*.ordre' => 'nullable|integer',
                 'parties.*.items' => 'required_with:parties|array|min:1',
                 'parties.*.items.*.id_fiche_technique' => 'nullable|exists:fiche_technique,id',
-                'parties.*.items.*.id_produit' => 'nullable|exists:produits,id',
+                'parties.*.items.*.id_produit' => [
+                    'nullable',
+                    Rule::exists('produits', 'id')->where(fn ($q) => $q
+                        ->where('statut_validation', 'VALIDÉ')
+                        ->whereNull('deleted_at')),
+                ],
                 'parties.*.items.*.designation' => 'nullable|string|max:200',
                 'parties.*.items.*.pourcentage' => 'required_with:parties|numeric|min:0|max:100',
                 'parties.*.items.*.ordre' => 'nullable|integer',
                 'items' => 'nullable|array|min:1',
                 'items.*.nom_partie' => 'required_with:items|string|max:200',
                 'items.*.id_fiche_technique' => 'nullable|exists:fiche_technique,id',
-                'items.*.id_produit' => 'nullable|exists:produits,id',
+                'items.*.id_produit' => [
+                    'nullable',
+                    Rule::exists('produits', 'id')->where(fn ($q) => $q
+                        ->where('statut_validation', 'VALIDÉ')
+                        ->whereNull('deleted_at')),
+                ],
                 'items.*.pourcentage' => 'required_with:items|numeric|min:0|max:100',
+            ], [
+                'parties.*.items.*.id_produit.exists' => 'Le produit sélectionné doit être validé avant utilisation.',
+                'items.*.id_produit.exists' => 'Le produit sélectionné doit être validé avant utilisation.',
             ]);
 
             // Le frontend envoie des items plats (nom de partie par ligne) : regrouper en parties
@@ -213,15 +227,28 @@ class FicheTechniqueMenuController extends Controller
                 'parties.*.ordre' => 'nullable|integer',
                 'parties.*.items' => 'required_with:parties|array|min:1',
                 'parties.*.items.*.id_fiche_technique' => 'nullable|exists:fiche_technique,id',
-                'parties.*.items.*.id_produit' => 'nullable|exists:produits,id',
+                'parties.*.items.*.id_produit' => [
+                    'nullable',
+                    Rule::exists('produits', 'id')->where(fn ($q) => $q
+                        ->where('statut_validation', 'VALIDÉ')
+                        ->whereNull('deleted_at')),
+                ],
                 'parties.*.items.*.designation' => 'nullable|string|max:200',
                 'parties.*.items.*.pourcentage' => 'required_with:parties|numeric|min:0|max:100',
                 'parties.*.items.*.ordre' => 'nullable|integer',
                 'items' => 'nullable|array|min:1',
                 'items.*.nom_partie' => 'required_with:items|string|max:200',
                 'items.*.id_fiche_technique' => 'nullable|exists:fiche_technique,id',
-                'items.*.id_produit' => 'nullable|exists:produits,id',
+                'items.*.id_produit' => [
+                    'nullable',
+                    Rule::exists('produits', 'id')->where(fn ($q) => $q
+                        ->where('statut_validation', 'VALIDÉ')
+                        ->whereNull('deleted_at')),
+                ],
                 'items.*.pourcentage' => 'required_with:items|numeric|min:0|max:100',
+            ], [
+                'parties.*.items.*.id_produit.exists' => 'Le produit sélectionné doit être validé avant utilisation.',
+                'items.*.id_produit.exists' => 'Le produit sélectionné doit être validé avant utilisation.',
             ]);
 
             // Le frontend envoie des items plats (nom de partie par ligne) : regrouper en parties

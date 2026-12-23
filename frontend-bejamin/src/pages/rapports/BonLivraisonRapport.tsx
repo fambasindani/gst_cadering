@@ -11,6 +11,7 @@ import type { Column } from '../../components/pdf/RapportTablePDF';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { rapportService } from '../../services/rapport';
 import { partenaireService } from '../../services/partenaire';
+import { formatNumber } from '../../lib/format';
 import { downloadCsv } from '../../lib/exportCsv';
 import type { BonLivraisonRapport } from '../../types/rapport';
 import { RefreshCw, FileText, Truck, Download, Eye } from 'lucide-react';
@@ -77,7 +78,7 @@ export function BonLivraisonRapport() {
     { key: 'date', label: 'Date', width: '16%', render: (r) => r.date },
     { key: 'fournisseur', label: 'Fournisseur', width: '28%', render: (r) => r.fournisseur },
     { key: 'magasin', label: 'Magasin', width: '16%', render: (r) => r.magasin },
-    { key: 'qte', label: 'Qté reçue', width: '20%', align: 'right', render: (r) => r.qte },
+    { key: 'qte', label: 'Qté reçue', width: '20%', align: 'right', render: (r) => formatNumber(Number(r.qte)) },
   ];
 
   const pdfRows = bons.map((b) => {
@@ -87,7 +88,7 @@ export function BonLivraisonRapport() {
       date: b.date_commande ? new Date(b.date_commande).toLocaleDateString('fr-FR') : '-',
       fournisseur: b.partenaire?.nom ?? '-',
       magasin: b.magasin_destination?.nom ?? '-',
-      qte: String(totalQte),
+      qte: formatNumber(totalQte),
     };
   });
 
@@ -119,7 +120,7 @@ export function BonLivraisonRapport() {
                   rows={pdfRows}
                   stats={stats ? [
                     { label: 'Total bons', value: String(stats.total_bons) },
-                    { label: 'Qté totale reçue', value: String(stats.total_quantite_recue) },
+                    { label: 'Qté totale reçue', value: formatNumber(stats.total_quantite_recue) },
                   ] : undefined}
                 />
               }
@@ -205,7 +206,7 @@ export function BonLivraisonRapport() {
               </div>
               <div>
                 <p className="text-xs text-gray-500 font-medium">Qté totale reçue</p>
-                <p className="text-xl font-bold text-gray-900">{stats?.total_quantite_recue ?? 0}</p>
+                <p className="text-xl font-bold text-gray-900">{formatNumber(stats?.total_quantite_recue ?? 0)}</p>
               </div>
             </div>
           </CardContent>
@@ -269,7 +270,7 @@ export function BonLivraisonRapport() {
                       <TableCell className="text-sm text-gray-600">{b.date_commande ? new Date(b.date_commande).toLocaleDateString('fr-FR') : '-'}</TableCell>
                       <TableCell className="font-medium text-gray-900">{b.partenaire?.nom ?? '-'}</TableCell>
                       <TableCell className="text-sm text-gray-600">{b.magasin_destination?.nom ?? '-'}</TableCell>
-                      <TableCell className="text-right font-mono text-sm font-semibold text-gray-900">{totalQte}</TableCell>
+                      <TableCell className="text-right font-mono text-sm font-semibold text-gray-900">{formatNumber(totalQte)}</TableCell>
                       <TableCell className="text-center">
                         <button
                           onClick={() => navigate(`/rapports/bon-livraison/${b.id}`)}

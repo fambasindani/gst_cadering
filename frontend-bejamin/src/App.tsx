@@ -1,7 +1,8 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Layout } from './components/layout/Layout';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
+import { FournisseurBons } from './pages/FournisseurBons';
 import { BonCommande } from './pages/BonCommande';
 import { BonCommandeForm } from './pages/BonCommandeForm';
 import { BonCommandeDetails } from './pages/BonCommandeDetails';
@@ -11,10 +12,8 @@ import { Validation } from './pages/Validation';
 import { ValidationBonCommande } from './pages/ValidationBonCommande';
 import { ValidationSortieStock } from './pages/ValidationSortieStock';
 import { ValidationRetourStock } from './pages/ValidationRetourStock';
-import { PeriodeInventaire } from './pages/PeriodeInventaire';
-import { Ajustement } from './pages/Ajustement';
-import { AjustementProduit } from './pages/AjustementProduit';
-import { SaisieInventaire } from './pages/SaisieInventaire';
+import { InventaireAudit } from './pages/InventaireAudit';
+import { RapportInventaire } from './pages/RapportInventaire';
 import { Produits } from './pages/Produits';
 import { ProduitForm } from './pages/ProduitForm';
 import { ProduitDetails } from './pages/ProduitDetails';
@@ -114,6 +113,8 @@ function App() {
           }
         >
           <Route index element={<Dashboard />} />
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="dashboard/fournisseur/:id" element={<FournisseurBons />} />
           <Route path="produits" element={<Produits />} />
           <Route path="produits/creer" element={<ProduitForm />} />
           <Route path="produits/:id/modifier" element={<ProduitForm />} />
@@ -128,10 +129,12 @@ function App() {
           <Route path="validation/bon-commande" element={<ValidationBonCommande />} />
           <Route path="validation/sortie-stock" element={<ValidationSortieStock />} />
           <Route path="validation/retour-stock" element={<ValidationRetourStock />} />
-          <Route path="validation/periode-inventaire" element={<PeriodeInventaire />} />
-          <Route path="validation/saisie-inventaire" element={<SaisieInventaire />} />
-          <Route path="validation/ajustement" element={<Ajustement />} />
-          <Route path="validation/ajustement-produit" element={<AjustementProduit />} />
+          <Route path="audit/inventaire" element={<InventaireAudit />} />
+          <Route path="audit/rapport-inventaire" element={<RapportInventaire />} />
+          <Route path="validation/periode-inventaire" element={<Navigate to="/audit/inventaire" replace />} />
+          <Route path="validation/saisie-inventaire" element={<Navigate to="/audit/inventaire" replace />} />
+          <Route path="validation/ajustement" element={<Navigate to="/audit/rapport-inventaire" replace />} />
+          <Route path="validation/ajustement-produit" element={<Navigate to="/audit/rapport-inventaire" replace />} />
           <Route path="configuration/magasin" element={<ConfigurationMagasin />} />
           <Route path="configuration/departement" element={<ConfigurationDepartement />} />
           <Route path="configuration/devise" element={<ConfigurationDevise />} />

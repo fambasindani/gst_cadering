@@ -10,7 +10,7 @@ export interface MenuItem {
   icon: string;
   path: string;
   permission?: string;
-  subItems?: { title: string; path: string; permission?: string }[];
+  subItems?: { title: string; path: string; permission?: string; adminOnly?: boolean }[];
 }
 
 export interface Activity {

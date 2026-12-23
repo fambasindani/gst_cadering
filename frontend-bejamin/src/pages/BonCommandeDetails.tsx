@@ -19,7 +19,7 @@ import {
   Building2, MapPin, Calendar, DollarSign, User, Clock, Loader2, Ban, Hash,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatNumber } from '../lib/format';
 
 const statutConfig: Record<string, { label: string; color: string; bg: string; border: string; icon: typeof Clock }> = {
   BROUILLON: { label: 'Brouillon', color: 'text-amber-700', bg: 'bg-amber-500', border: 'border-amber-200', icon: Clock },
@@ -238,10 +238,10 @@ export function BonCommandeDetails() {
                             <div className="font-medium text-gray-900 text-sm">{l.produit?.nom || '-'}</div>
                             <div className="text-xs text-gray-400 font-mono">{l.produit?.code_article || ''}</div>
                           </TableCell>
-                          <TableCell className="text-center font-mono text-sm text-gray-900">{l.quantite_commandee}</TableCell>
+                          <TableCell className="text-center font-mono text-sm text-gray-900">{formatNumber(l.quantite_commandee)}</TableCell>
                           <TableCell className="text-center">
                             <span className={cn('font-mono text-sm font-medium', estComplet ? 'text-emerald-700' : estPartiel ? 'text-amber-700' : 'text-gray-400')}>
-                              {recu || '-'}
+                              {recu ? formatNumber(recu) : '-'}
                             </span>
                           </TableCell>
                           <TableCell className="text-right font-mono text-sm text-gray-700">{formatCurrency(prixBon, deviseCode)}</TableCell>
@@ -256,7 +256,7 @@ export function BonCommandeDetails() {
                             <span className="font-mono text-sm font-semibold text-gray-900">{formatCurrency(montantLigne, deviseCode)}</span>
                             {estPartiel && (
                               <div className="text-[10px] text-amber-600 text-right mt-0.5">
-                                Reçu : {recu}/{l.quantite_commandee}
+                                Reçu : {formatNumber(recu)}/{formatNumber(l.quantite_commandee)}
                               </div>
                             )}
                           </TableCell>
@@ -312,7 +312,7 @@ export function BonCommandeDetails() {
                           <TableCell className="text-sm text-gray-700">
                             {rec.date ? new Date(rec.date).toLocaleDateString('fr-FR') : '-'}
                           </TableCell>
-                          <TableCell className="text-right font-mono text-sm text-gray-900">{rec.quantite}</TableCell>
+                          <TableCell className="text-right font-mono text-sm text-gray-900">{formatNumber(rec.quantite)}</TableCell>
                           <TableCell className="text-right font-mono text-sm font-semibold text-gray-900">
                             {formatCurrency(rec.montant, deviseCode)}
                           </TableCell>
@@ -440,7 +440,7 @@ export function BonCommandeDetails() {
                     <tr key={l.id} className="border-t border-gray-100">
                       <td className="px-4 py-2.5 font-medium text-gray-900">{l.produit || '-'}</td>
                       <td className="px-4 py-2.5 font-mono text-xs text-gray-600">{l.numero_lot || '-'}</td>
-                      <td className="px-4 py-2.5 font-mono text-right text-gray-900">{l.quantite}</td>
+                      <td className="px-4 py-2.5 font-mono text-right text-gray-900">{formatNumber(l.quantite)}</td>
                       <td className="px-4 py-2.5 font-mono text-right text-gray-700">{formatCurrency(l.prix_unitaire, deviseCode)}</td>
                       <td className="px-4 py-2.5 font-mono text-right font-medium text-gray-900">{formatCurrency(l.montant, deviseCode)}</td>
                       <td className="px-4 py-2.5 text-center"><ReceptionStatutBadge statuts={[l.statut]} /></td>
@@ -450,7 +450,7 @@ export function BonCommandeDetails() {
                 <tfoot>
                   <tr className="border-t border-gray-200 bg-gray-50">
                     <td colSpan={3} className="px-4 py-2.5 text-right text-sm font-semibold text-gray-600">Total</td>
-                    <td className="px-4 py-2.5 text-right font-mono text-sm font-medium text-gray-600">{receptionDetail.quantite}</td>
+                    <td className="px-4 py-2.5 text-right font-mono text-sm font-medium text-gray-600">{formatNumber(receptionDetail.quantite)}</td>
                     <td className="px-4 py-2.5 text-right font-mono text-sm font-bold text-royal-700">
                       {formatCurrency(receptionDetail.montant, deviseCode)}
                     </td>

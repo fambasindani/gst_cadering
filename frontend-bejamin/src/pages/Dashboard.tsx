@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
+import { isAdminRole } from '../hooks/useIsAdmin';
 import { StatCard } from '../components/dashboard/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -15,7 +16,7 @@ import {
   Layers, ShoppingCart, CalendarClock, Filter, RotateCcw, ArrowUpRight, ArrowDownRight,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatNumber } from '../lib/format';
 import { dashboardService } from '../services/dashboard';
 import type {
   DashboardData, ActiviteRecente, TopProduit, TopFournisseur, VariationPrix,
@@ -124,8 +125,13 @@ export function Dashboard() {
     fetchDashboard();
   }, [fetchDashboard]);
 
+  const openFournisseurDetail = (f: TopFournisseur) => {
+    const params = new URLSearchParams(buildParams()).toString();
+    navigate(`/dashboard/fournisseur/${f.id}${params ? `?${params}` : ''}`);
+  };
+
   const userPermissions = user?.permissions ?? [];
-  const isAdmin = user?.role?.nom === 'ADMIN' || user?.role?.nom === 'Administrateur';
+  const isAdmin = isAdminRole(user?.role?.nom);
   const canViewVariations = isAdmin || userPermissions.includes('rapport:stock');
 
   const quickLinks = flattenMenuItems(menuItems).filter((item) => {
@@ -147,7 +153,8 @@ export function Dashboard() {
       ]
     : [];
 
-  const maxVendu = Math.max(...(data?.top_produits ?? []).map((p) => p.total_vendu), 1);
+  const maxVendu = Math.max(...(data?.top_produits ?? []).map((p) => p.total_valeur ?? 0), 1);
+  const maxConso = Math.max(...(data?.top_produits_consommes ?? []).map((p) => p.total_valeur ?? 0), 1);
 
   const currentYear = new Date().getFullYear();
   const yearOptions = Array.from({ length: 4 }, (_, i) => currentYear - i);
@@ -262,7 +269,7 @@ export function Dashboard() {
       {!loading && stats && (
         <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
           <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-100">
-            <SummaryItem icon={Layers} label="Stock total" value={`${stats.stock_total} unités`} color="text-blue-600" />
+            <SummaryItem icon={Layers} label="Stock total" value={`${formatNumber(stats.stock_total)} unités`} color="text-blue-600" />
             <SummaryItem icon={TrendingUp} label="Valeur du stock" value={formatCurrency(stats.valeur_stock)} color="text-emerald-600" />
             <SummaryItem icon={ShoppingCart} label="Commandes validées" value={stats.commandes_validees} color="text-purple-600" />
             <SummaryItem icon={CalendarClock} label="Péremption 7 j" value={stats.lots_peremption_proche} color="text-orange-600" />
@@ -361,15 +368,35 @@ export function Dashboard() {
         <Card className="border-gray-100 shadow-sm">
           <CardHeader className="pb-3 border-b border-gray-100">
             <CardTitle className="text-lg font-bold text-gray-800 flex items-center gap-2">
+              <span className="p-2 rounded-lg bg-amber-50 text-amber-600"><TrendingUp className="w-4 h-4" /></span>
+              Top produits consommés
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-5 space-y-4">
+            {loading ? (
+              Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} height={32} />)
+            ) : !data?.top_produits_consommes?.length ? (
+              <div className="text-center py-10 text-gray-400 text-sm">Aucune consommation enregistrée</div>
+            ) : (
+              data.top_produits_consommes.slice(0, 5).map((p: TopProduit, idx: number) => (
+                <TopProduitRow key={p.id} produit={p} rank={idx} max={maxConso} />
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-gray-100 shadow-sm">
+          <CardHeader className="pb-3 border-b border-gray-100">
+            <CardTitle className="text-lg font-bold text-gray-800 flex items-center gap-2">
               <span className="p-2 rounded-lg bg-amber-50 text-amber-600"><Trophy className="w-4 h-4" /></span>
-              Top produits
+              Top produits achetés
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-5 space-y-4">
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} height={32} />)
             ) : !data?.top_produits?.length ? (
-              <div className="text-center py-10 text-gray-400 text-sm">Aucune vente enregistrée</div>
+              <div className="text-center py-10 text-gray-400 text-sm">Aucun achat enregistré</div>
             ) : (
               data.top_produits.slice(0, 5).map((p: TopProduit, idx: number) => (
                 <TopProduitRow key={p.id} produit={p} rank={idx} max={maxVendu} />
@@ -392,7 +419,7 @@ export function Dashboard() {
               <div className="text-center py-10 text-gray-400 text-sm">Aucun fournisseur</div>
             ) : (
               data.top_fournisseurs.slice(0, 5).map((f: TopFournisseur, idx: number) => (
-                <TopFournisseurRow key={f.id} fournisseur={f} rank={idx} />
+                <TopFournisseurRow key={f.id} fournisseur={f} rank={idx} onClick={() => openFournisseurDetail(f)} />
               ))
             )}
           </CardContent>
@@ -437,7 +464,10 @@ export function Dashboard() {
                   label="Commandes à valider"
                   count={stats?.commandes_en_attente ?? 0}
                   className="bg-blue-50 text-blue-700"
-                  onClick={() => navigate('/validation/bon-commande')}
+                  onClick={() => {
+                    const params = new URLSearchParams(buildParams()).toString();
+                    navigate(`/validation/bon-commande${params ? `?${params}` : ''}`);
+                  }}
                 />
               </>
             )}
@@ -554,9 +584,15 @@ function SummaryItem({ icon: Icon, label, value, color }: {
 }
 
 function TopProduitRow({ produit, rank, max }: { produit: TopProduit; rank: number; max: number }) {
-  const pct = max > 0 ? Math.round((produit.total_vendu / max) * 100) : 0;
+  const navigate = useNavigate();
+  const valeur = produit.total_valeur ?? 0;
+  const pct = max > 0 ? Math.round((valeur / max) * 100) : 0;
   return (
-    <div>
+    <div
+      className="cursor-pointer hover:bg-amber-50/50 rounded-lg p-1.5 -m-1.5 transition-colors"
+      onClick={() => navigate(`/produits/${produit.id}`)}
+      title="Voir le détail du produit"
+    >
       <div className="flex items-center gap-3">
         <span className={cn(
           'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold',
@@ -565,7 +601,7 @@ function TopProduitRow({ produit, rank, max }: { produit: TopProduit; rank: numb
           {rank + 1}
         </span>
         <span className="flex-1 truncate text-sm font-medium text-gray-800">{produit.nom}</span>
-        <span className="text-sm font-bold text-gray-900">{produit.total_vendu}</span>
+        <span className="text-sm font-bold text-gray-900">{formatCurrency(valeur)}</span>
       </div>
       <div className="mt-2 h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
         <div
@@ -577,9 +613,13 @@ function TopProduitRow({ produit, rank, max }: { produit: TopProduit; rank: numb
   );
 }
 
-function TopFournisseurRow({ fournisseur, rank }: { fournisseur: TopFournisseur; rank: number }) {
+function TopFournisseurRow({ fournisseur, rank, onClick }: { fournisseur: TopFournisseur; rank: number; onClick: () => void }) {
   return (
-    <div className="flex items-center gap-3">
+    <div
+      className="flex items-center gap-3 cursor-pointer hover:bg-emerald-50/50 rounded-lg p-1.5 -m-1.5 transition-colors"
+      onClick={onClick}
+      title="Voir les bons de commande du fournisseur"
+    >
       <span className={cn(
         'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold',
         RANK_COLORS[rank] ?? 'bg-gray-100 text-gray-600',
@@ -613,7 +653,7 @@ function VariationPrixRow({ variation, onClick, disabled = false }: { variation:
         </p>
       </div>
       <span className={cn('text-xs font-bold', isHausse ? 'text-emerald-600' : 'text-red-600')}>
-        {isHausse ? '+' : ''}{variation.pourcentage}%
+        {isHausse ? '+' : ''}{formatNumber(variation.pourcentage)}%
       </span>
       {!disabled && <ArrowRight className="w-3.5 h-3.5 text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity" />}
     </>
@@ -651,7 +691,7 @@ function ActiviteItem({ activity }: { activity: ActiviteRecente }) {
           <span className="font-semibold text-gray-900">{activity.utilisateur}</span>{' '}
           {activity.libelle}{' '}
           <span className="font-medium">{activity.produit}</span>
-          {' '}({activity.quantite})
+          {' '}({formatNumber(activity.quantite)})
         </p>
         <p className="text-xs text-gray-400 mt-0.5">{activity.date}</p>
       </div>

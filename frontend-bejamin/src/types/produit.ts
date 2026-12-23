@@ -21,6 +21,10 @@ export interface Produit {
   unite?: { id: number; nom: string; symbole: string } | null;
   seuil_alerte: number;
   actif: boolean;
+  statut_validation?: 'EN ATTENTE' | 'VALIDÉ' | 'REJETÉ';
+  valide_par?: number | null;
+  date_validation?: string | null;
+  validePar?: { id: number; nom: string; prenom: string } | null;
   seuils_magasin?: SeuilMagasin[];
   fiche_technique?: { id: number; code: string; nom: string } | null;
   historiquePrix?: HistoriquePrix[];
@@ -40,6 +44,9 @@ export interface HistoriquePrix {
   date_application: string;
   commentaire: string | null;
   id_utilisateur: number | null;
+  utilisateur?: { id: number; nom: string; prenom: string } | null;
+  created_at?: string | null;
+  updated_at?: string | null;
 }
 
 export interface ProduitFormData {

@@ -10,7 +10,7 @@ import { rapportService } from '../../services/rapport';
 import type { VariationPrix } from '../../types/dashboard';
 import { RefreshCw, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight, Minus, Calendar, Download } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { formatCurrency } from '../../lib/format';
+import { formatCurrency, formatNumber } from '../../lib/format';
 import { DataTablePagination } from '../../components/ui/DataTablePagination';
 
 function formatDateFr(iso: string): string {
@@ -72,7 +72,7 @@ export function VariationsPrix() {
     ancien: formatCurrency(v.ancien_prix, '$'),
     nouveau: formatCurrency(v.nouveau_prix, '$'),
     variation: v.type === 'stable' ? formatCurrency(v.variation, '$') : `${v.type === 'hausse' ? '+' : ''}${formatCurrency(v.variation, '$')}`,
-    pourcentage: v.type === 'stable' ? `${v.pourcentage} %` : `${v.type === 'hausse' ? '+' : ''}${v.pourcentage} %`,
+    pourcentage: v.type === 'stable' ? `${formatNumber(v.pourcentage)} %` : `${v.type === 'hausse' ? '+' : ''}${formatNumber(v.pourcentage)} %`,
     type: v.type === 'hausse' ? 'Hausse' : v.type === 'baisse' ? 'Baisse' : 'Stable',
     date: v.date || '-',
   }));
@@ -237,7 +237,7 @@ export function VariationsPrix() {
                         {v.type === 'hausse' ? '+' : ''}{formatCurrency(v.variation, '$')}
                       </td>
                       <td className={cn('px-4 py-3 text-right font-mono font-semibold', v.type === 'hausse' ? 'text-emerald-700' : v.type === 'baisse' ? 'text-red-700' : 'text-gray-500')}>
-                        {v.type === 'hausse' ? '+' : ''}{v.pourcentage} %
+                        {v.type === 'hausse' ? '+' : ''}{formatNumber(v.pourcentage)} %
                       </td>
                       <td className="px-4 py-3 text-center">
                         <span className={cn(

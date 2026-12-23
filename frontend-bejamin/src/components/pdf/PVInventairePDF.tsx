@@ -1,5 +1,6 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
+import { formatNumber } from '../../lib/format';
 import type { Inventaire, PeriodeInventaire } from '../../types/validation';
 
 function formatDate(dateStr: string | null | undefined): string {
@@ -69,8 +70,7 @@ const styles = StyleSheet.create({
 });
 
 function ecartLabel(val: number): string {
-  if (val > 0) return `+${val}`;
-  return String(val);
+  return `${val > 0 ? '+' : ''}${formatNumber(val)}`;
 }
 
 interface Props {
@@ -147,8 +147,8 @@ export function PVInventairePDF({ periode, data }: Props) {
                     <Text style={styles.produitCode}>{inv.produit?.code_article || ''}</Text>
                   </View>
                   <Text style={[styles.td, styles.tdMagasin]}>{inv.magasin?.nom || '-'}</Text>
-                  <Text style={[styles.tdRight, styles.tdTheorique]}>{inv.stock_theorique}</Text>
-                  <Text style={[styles.tdRight, styles.tdPhysique]}>{inv.stock_physique_compte}</Text>
+                  <Text style={[styles.tdRight, styles.tdTheorique]}>{formatNumber(inv.stock_theorique)}</Text>
+                  <Text style={[styles.tdRight, styles.tdPhysique]}>{formatNumber(inv.stock_physique_compte)}</Text>
                   <Text style={[styles.tdRight, styles.tdEcart]}>{ecartLabel(ecartVal)}</Text>
                   <Text style={[styles.tdRight, styles.tdEcartSaisie]}>{ecartLabel(inv.ecart_saisie ?? inv.ecart)}</Text>
                   <Text style={[styles.td, styles.tdCommentaire]}>{inv.commentaire || '-'}</Text>
@@ -161,11 +161,11 @@ export function PVInventairePDF({ periode, data }: Props) {
         <View style={styles.statsRow}>
           <View style={styles.statBox}>
             <Text style={styles.statLabel}>Stock théorique total</Text>
-            <Text style={styles.statValue}>{totalTheorique}</Text>
+            <Text style={styles.statValue}>{formatNumber(totalTheorique)}</Text>
           </View>
           <View style={styles.statBox}>
             <Text style={styles.statLabel}>Stock physique total</Text>
-            <Text style={styles.statValue}>{totalPhysique}</Text>
+            <Text style={styles.statValue}>{formatNumber(totalPhysique)}</Text>
           </View>
           <View style={styles.statBox}>
             <Text style={styles.statLabel}>Écart total</Text>

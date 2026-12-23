@@ -8,6 +8,7 @@ use App\Models\LigneFicheTechnique;
 use App\Models\Produit;
 use App\Helpers\CodeGenerator;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 
@@ -79,13 +80,20 @@ class FicheTechniqueController extends Controller
                 'id_magasin' => 'required|exists:magasins,id',
                 'actif' => 'nullable|boolean',
                 'lignes' => 'required|array|min:1',
-                'lignes.*.id_produit_ingredient' => 'required|exists:produits,id',
+                'lignes.*.id_produit_ingredient' => [
+                    'required',
+                    Rule::exists('produits', 'id')->where(fn ($q) => $q
+                        ->where('statut_validation', 'VALIDÉ')
+                        ->whereNull('deleted_at')),
+                ],
                 'lignes.*.id_unite' => 'required|exists:unites,id',
                 'lignes.*.rendement' => 'nullable|numeric|min:0|max:100',
                 'lignes.*.poids_net' => 'required|numeric|min:0.001',
                 'lignes.*.poids_brut' => 'nullable|numeric|min:0',
                 'lignes.*.rendement_apres_cuisson' => 'nullable|boolean',
                 'lignes.*.commentaire' => 'nullable|string',
+            ], [
+                'lignes.*.id_produit_ingredient.exists' => "L'ingrédient sélectionné doit être validé avant utilisation.",
             ]);
 
             // Auto-générer le code si non fourni
@@ -211,13 +219,20 @@ class FicheTechniqueController extends Controller
                 'id_magasin' => 'sometimes|required|exists:magasins,id',
                 'actif' => 'nullable|boolean',
                 'lignes' => 'nullable|array|min:1',
-                'lignes.*.id_produit_ingredient' => 'required_with:lignes|exists:produits,id',
+                'lignes.*.id_produit_ingredient' => [
+                    'required_with:lignes',
+                    Rule::exists('produits', 'id')->where(fn ($q) => $q
+                        ->where('statut_validation', 'VALIDÉ')
+                        ->whereNull('deleted_at')),
+                ],
                 'lignes.*.id_unite' => 'required_with:lignes|exists:unites,id',
                 'lignes.*.rendement' => 'nullable|numeric|min:0|max:100',
                 'lignes.*.poids_net' => 'required_with:lignes|numeric|min:0.001',
                 'lignes.*.poids_brut' => 'nullable|numeric|min:0',
                 'lignes.*.rendement_apres_cuisson' => 'nullable|boolean',
                 'lignes.*.commentaire' => 'nullable|string',
+            ], [
+                'lignes.*.id_produit_ingredient.exists' => "L'ingrédient sélectionné doit être validé avant utilisation.",
             ]);
 
             DB::beginTransaction();

@@ -94,7 +94,23 @@ class Utilisateur extends Authenticatable
 
     public function hasRole($roleNom)
     {
-        return $this->role && $this->role->nom === $roleNom;
+        if (!$this->role) {
+            return false;
+        }
+
+        $roleActuel = strtoupper(trim((string) $this->role->nom));
+        $roleDemande = strtoupper(trim((string) $roleNom));
+
+        if ($roleActuel === $roleDemande) {
+            return true;
+        }
+
+        // « ADMIN » englobe les variantes réelles du rôle administrateur
+        if (in_array($roleDemande, ['ADMIN', 'ADMINISTRATEUR'], true)) {
+            return in_array($roleActuel, ['ADMIN', 'SUPER ADMIN', 'SUPER_ADMIN', 'ADMINISTRATEUR'], true);
+        }
+
+        return false;
     }
 
     // Nom complet

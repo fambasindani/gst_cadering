@@ -14,6 +14,7 @@ import {
   ArrowLeft, Plus, Trash2, Loader2, Building2, Truck, MapPin, CalendarDays, Package, MessageSquare,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { formatNumber } from '../lib/format';
 
 export function RetourForm() {
   const { id } = useParams<{ id: string }>();
@@ -274,7 +275,7 @@ export function RetourForm() {
                     <div className="flex-1 space-y-1.5">
                       <Label className="text-xs font-medium text-gray-500">Lot *</Label>
                       <SearchableSelect
-                        options={lots.map(l => ({ id: l.id, nom: l.produit ? `[${l.produit.nom}] ${l.numero_lot}` : l.numero_lot, sousTitre: `dispo: ${l.quantite_disponible}` }))}
+                        options={lots.map(l => ({ id: l.id, nom: l.produit ? `[${l.produit.nom}] ${l.numero_lot}` : l.numero_lot, sousTitre: `dispo: ${formatNumber(l.quantite_disponible)}` }))}
                         value={ligne.id_lot}
                         onValueChange={v => updateLigne(idx, 'id_lot', v)}
                         placeholder="Sélectionner un lot"

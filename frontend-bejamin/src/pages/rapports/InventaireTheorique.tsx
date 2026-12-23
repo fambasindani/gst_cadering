@@ -15,10 +15,33 @@ import type { Column } from '../../components/pdf/RapportTablePDF';
 import { inventaireService } from '../../services/inventaire';
 import { periodeInventaireService } from '../../services/periode-inventaire';
 import type { PeriodeInventaire, Inventaire } from '../../types/validation';
-import { Search, RefreshCw, FileText, TrendingUp, TrendingDown, Minus, Download } from 'lucide-react';
+import { Search, RefreshCw, FileText, TrendingUp, TrendingDown, Minus, Download, Lock } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { formatNumber } from '../../lib/format';
+import { useAuthStore } from '../../store/authStore';
+import { isAdminRole } from '../../hooks/useIsAdmin';
 
 export function InventaireTheorique() {
+  const authUser = useAuthStore(s => s.user);
+  if (!isAdminRole(authUser?.role?.nom)) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Card className="border-red-200 shadow-sm max-w-md w-full">
+          <CardContent className="p-8 text-center">
+            <Lock className="w-12 h-12 mx-auto text-red-400 mb-4" />
+            <h2 className="text-xl font-bold text-gray-900">Accès réservé à l'administration</h2>
+            <p className="text-sm text-gray-500 mt-2">
+              Les rapports d'inventaire sont réservés aux administrateurs.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+  return <InventaireTheoriqueAdmin />;
+}
+
+function InventaireTheoriqueAdmin() {
   const [periodes, setPeriodes] = useState<PeriodeInventaire[]>([]);
   const [selectedPeriodeId, setSelectedPeriodeId] = useState<string>('');
   const [data, setData] = useState<Inventaire[]>([]);
@@ -98,7 +121,7 @@ export function InventaireTheorique() {
       return (
         <span className="inline-flex items-center gap-1 text-green-600 font-medium">
           <TrendingUp className="w-3.5 h-3.5" />
-          <span className="font-mono">+{ecart}</span>
+          <span className="font-mono">+{formatNumber(ecart)}</span>
           <span className="text-xs text-green-500 ml-1">(excédent)</span>
         </span>
       );
@@ -107,7 +130,7 @@ export function InventaireTheorique() {
       return (
         <span className="inline-flex items-center gap-1 text-red-600 font-medium">
           <TrendingDown className="w-3.5 h-3.5" />
-          <span className="font-mono">{ecart}</span>
+          <span className="font-mono">{formatNumber(ecart)}</span>
           <span className="text-xs text-red-500 ml-1">(manquant)</span>
         </span>
       );
@@ -115,7 +138,7 @@ export function InventaireTheorique() {
     return (
       <span className="inline-flex items-center gap-1 text-gray-400 font-medium">
         <Minus className="w-3.5 h-3.5" />
-        <span className="font-mono">0</span>
+        <span className="font-mono">{formatNumber(0)}</span>
       </span>
     );
   };
@@ -151,10 +174,10 @@ export function InventaireTheorique() {
     produit: i.produit?.nom || '-',
     code: i.produit?.code_article || '-',
     magasin: i.magasin?.nom || '-',
-    theorique: String(i.stock_theorique),
-    physique: String(i.stock_physique_compte),
-    ecart: String(i.ecart),
-    ecart_saisie: String(i.ecart_saisie ?? i.ecart),
+    theorique: formatNumber(i.stock_theorique),
+    physique: formatNumber(i.stock_physique_compte),
+    ecart: formatNumber(i.ecart),
+    ecart_saisie: formatNumber(i.ecart_saisie ?? i.ecart),
     commentaire: i.commentaire || '-',
   }));
 
@@ -176,10 +199,10 @@ export function InventaireTheorique() {
                   columns={pdfColumns}
                   rows={pdfRows}
                   stats={[
-                    { label: 'Stock théorique', value: String(totalTheorique) },
-                    { label: 'Stock physique', value: String(totalPhysique) },
-                    { label: 'Écart', value: String(totalEcart) },
-                    { label: 'Écart (saisie)', value: String(totalEcartSaisie) },
+                    { label: 'Stock théorique', value: formatNumber(totalTheorique) },
+                    { label: 'Stock physique', value: formatNumber(totalPhysique) },
+                    { label: 'Écart', value: formatNumber(totalEcart) },
+                    { label: 'Écart (saisie)', value: formatNumber(totalEcartSaisie) },
                   ]}
                 />
               }
@@ -325,8 +348,8 @@ export function InventaireTheorique() {
                             <TableCell className="font-medium text-gray-900">{inv.produit?.nom || '-'}</TableCell>
                             <TableCell className="font-mono text-sm text-gray-600">{inv.produit?.code_article || '-'}</TableCell>
                             <TableCell className="text-sm text-gray-600">{inv.magasin?.nom || '-'}</TableCell>
-                            <TableCell className="text-right font-mono text-sm text-gray-600">{inv.stock_theorique}</TableCell>
-                            <TableCell className="text-right font-mono text-sm text-gray-600">{inv.stock_physique_compte}</TableCell>
+                            <TableCell className="text-right font-mono text-sm text-gray-600">{formatNumber(inv.stock_theorique)}</TableCell>
+                            <TableCell className="text-right font-mono text-sm text-gray-600">{formatNumber(inv.stock_physique_compte)}</TableCell>
                             <TableCell className="text-center">{getEcartDisplay(inv.ecart)}</TableCell>
                             <TableCell className="text-center">{getEcartDisplay(inv.ecart_saisie ?? inv.ecart)}</TableCell>
                             <TableCell className="text-sm text-gray-500 max-w-[200px] truncate">{inv.commentaire || '-'}</TableCell>

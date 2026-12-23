@@ -18,9 +18,7 @@ import { downloadCsv } from '../../lib/exportCsv';
 import { DataTablePagination } from '../../components/ui/DataTablePagination';
 
 function formatNumber(v: number): string {
-  let s = (v ?? 0).toFixed(3);
-  if (s.endsWith('0')) s = s.slice(0, -1);
-  return s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return (Number(v) || 0).toFixed(3).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
 function formatMoney(v: number, devise?: string): string {

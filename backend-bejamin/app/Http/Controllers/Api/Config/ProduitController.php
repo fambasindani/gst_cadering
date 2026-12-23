@@ -9,6 +9,7 @@ use App\Models\PrixCommande;
 use App\Models\Magasin;
 use App\Models\Devise;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
 use App\Helpers\CodeGenerator;
@@ -24,10 +25,21 @@ class ProduitController extends Controller
             $perPage = $request->input('per_page', 15);
             $search = $request->input('search');
             $categorieId = $request->input('categorie_id');
+            $statutValidation = $request->input('statut_validation');
             $sortBy = $request->input('sort_by', 'id');
             $sortOrder = $request->input('sort_order', 'desc');
 
-            $query = Produit::with(['categorie', 'unite', 'partenairePrincipal', 'ficheTechnique']);
+            $query = Produit::with(['categorie', 'unite', 'partenairePrincipal', 'ficheTechnique', 'validePar']);
+
+            // Par défaut, seuls les produits validés sont utilisables/sélectionnables.
+            // La page de gestion des produits passe statut_validation=all pour tout voir.
+            if ($statutValidation === 'all' || $statutValidation === 'TOUS') {
+                // tous les statuts
+            } elseif ($statutValidation) {
+                $query->where('statut_validation', $statutValidation);
+            } else {
+                $query->where('statut_validation', 'VALIDÉ');
+            }
 
             if ($search) {
                 $query->search($search);
@@ -99,6 +111,7 @@ class ProduitController extends Controller
                 'id_unite' => $validated['id_unite'],
                 'seuil_alerte' => $validated['seuil_alerte'] ?? 0,
                 'actif' => $validated['actif'] ?? true,
+                'statut_validation' => 'EN ATTENTE',
             ]);
 
             // Créer l'historique de prix
@@ -127,7 +140,7 @@ class ProduitController extends Controller
             return response()->json([
                 'success' => true,
                 'data' => $produit->load(['categorie', 'unite', 'partenairePrincipal', 'historiquePrix']),
-                'message' => 'Produit créé avec succès'
+                'message' => 'Produit créé avec succès. En attente de validation.'
             ], 201);
 
         } catch (ValidationException $e) {
@@ -156,11 +169,13 @@ class ProduitController extends Controller
                 'unite',
                 'partenairePrincipal',
                 'ficheTechnique',
+                'validePar',
                 'seuilsMagasin.magasin',
                 'historiquePrix' => function($query) {
                     $query->orderBy('date_application', 'desc');
                 },
-                'historiquePrix.devise'
+                'historiquePrix.devise',
+                'historiquePrix.utilisateur'
             ])->findOrFail($id);
 
             // Ajouter le stock total
@@ -208,13 +223,20 @@ class ProduitController extends Controller
 
             $produit->update($validated);
 
+            // Toute modification remet le produit en attente de validation
+            $produit->update([
+                'statut_validation' => 'EN ATTENTE',
+                'valide_par' => null,
+                'date_validation' => null,
+            ]);
+
             // Seuils d'alerte spécifiques par magasin
             $this->syncSeuilsMagasin($produit, $request->input('seuils_magasin'));
 
             return response()->json([
                 'success' => true,
-                'data' => $produit->load(['categorie', 'unite', 'partenairePrincipal']),
-                'message' => 'Produit mis à jour avec succès'
+                'data' => $produit->load(['categorie', 'unite', 'partenairePrincipal', 'validePar']),
+                'message' => 'Produit mis à jour avec succès. En attente de validation.'
             ]);
 
         } catch (ValidationException $e) {
@@ -258,6 +280,71 @@ class ProduitController extends Controller
         }
 
         $produit->seuilsMagasin()->whereNotIn('id', $conserves)->delete();
+    }
+
+    /**
+     * Valider un produit (permission config:produits:validate)
+     */
+    public function valider($id)
+    {
+        try {
+            // Vérification stricte : la permission est obligatoire, y compris pour un admin
+            $user = Auth::user();
+            if (!$user || !$user->hasPermission('config:produits:validate')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Permission non accordée : config:produits:validate'
+                ], 403);
+            }
+
+            $produit = Produit::findOrFail($id);
+
+            $produit->update([
+                'statut_validation' => 'VALIDÉ',
+                'valide_par' => Auth::id(),
+                'date_validation' => now(),
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'data' => $produit->load(['categorie', 'unite', 'partenairePrincipal', 'validePar']),
+                'message' => 'Produit validé avec succès'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la validation du produit',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Rejeter un produit (permission config:produits:validate)
+     */
+    public function rejeter($id)
+    {
+        try {
+            $produit = Produit::findOrFail($id);
+
+            $produit->update([
+                'statut_validation' => 'REJETÉ',
+                'valide_par' => Auth::id(),
+                'date_validation' => now(),
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'data' => $produit->load(['categorie', 'unite', 'partenairePrincipal', 'validePar']),
+                'message' => 'Produit rejeté'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors du rejet du produit',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**

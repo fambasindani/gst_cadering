@@ -24,6 +24,7 @@ export interface TopProduit {
   id: number;
   nom: string;
   total_vendu: number;
+  total_valeur: number;
 }
 
 export interface TopFournisseur {
@@ -31,6 +32,26 @@ export interface TopFournisseur {
   nom: string;
   total_commandes: number;
   total_montant: number;
+}
+
+export interface BonFournisseur {
+  id: number;
+  numero_commande: string;
+  date_commande: string;
+  montant_total_ht: number | string;
+  statut: string;
+  statut_validation: string;
+}
+
+export interface BonsFournisseurResponse {
+  success: boolean;
+  data: {
+    fournisseur: { id: number; nom: string } | null;
+    bons: BonFournisseur[];
+    total_commandes: number;
+    total_montant: number;
+  };
+  message: string;
 }
 
 export interface VariationPrix {
@@ -95,6 +116,7 @@ export interface DashboardData {
   statistiques: DashboardStats;
   evolution_commandes: EvolutionCommande[];
   top_produits: TopProduit[];
+  top_produits_consommes: TopProduit[];
   top_fournisseurs: TopFournisseur[];
   repartition_categorie: RepartitionCategorie[];
   alertes: {

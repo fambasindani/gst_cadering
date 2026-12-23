@@ -16,7 +16,7 @@ import { formatCurrency } from '../../lib/format';
 import { DataTablePagination } from '../../components/ui/DataTablePagination';
 
 function formatQte(v: number | string | null | undefined): string {
-  return (Number(v) || 0).toFixed(2);
+  return (Number(v) || 0).toFixed(3).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
 export function ConsommationClientDetails() {

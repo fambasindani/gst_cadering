@@ -17,6 +17,7 @@ import { Search, RefreshCw, Eye, Edit3, Trash2, Plus, Filter, Truck, FileDown } 
 import { pdf } from '@react-pdf/renderer';
 import { ControleLivraisonPdfDocument } from '../components/pdf/ControleLivraisonPdfDocument';
 import { cn } from '../lib/utils';
+import { formatNumber } from '../lib/format';
 
 export function ControleLivraisonList() {
   const navigate = useNavigate();
@@ -318,10 +319,10 @@ export function ControleLivraisonList() {
                         </TableCell>
                         <TableCell className="font-mono text-sm">{item.lot?.numero_lot || '-'}</TableCell>
                         <TableCell className="font-mono text-sm">
-                          {item.final_holding_temperature != null ? `${item.final_holding_temperature}°C` : '-'}
+                          {item.final_holding_temperature != null ? `${formatNumber(item.final_holding_temperature)}°C` : '-'}
                         </TableCell>
                         <TableCell className="font-mono text-sm">
-                          {item.reception_client_temperature != null ? `${item.reception_client_temperature}°C` : '-'}
+                          {item.reception_client_temperature != null ? `${formatNumber(item.reception_client_temperature)}°C` : '-'}
                         </TableCell>
                         <TableCell className="text-center">
                           <div className="flex items-center justify-center gap-1">

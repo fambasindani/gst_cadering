@@ -14,6 +14,7 @@ use App\Models\Inventaire;
 use App\Models\Categorie;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class RapportController extends Controller
@@ -341,6 +342,80 @@ class RapportController extends Controller
     /**
      * 3. Rapport Stock
      */
+    /**
+     * Prix unitaire historique d'un produit à la fin d'une période :
+     * 1) prix moyen pondéré des lots encore en stock à cette date (prix du lot figé à la réception),
+     * 2) sinon dernier prix d'historique dont la date d'application <= date de fin,
+     * 3) sinon premier prix de lot existant à cette date.
+     *
+     * @param  \Illuminate\Support\Collection  $lots
+     * @param  array<int, float>  $stockLotDateFin
+     * @return array{prix: float, devise: string}
+     */
+    private function getPrixUnitaireHistorique(Produit $produit, Carbon $finPeriode, $lots, array $stockLotDateFin): array
+    {
+        $quantite = 0.0;
+        $valeur = 0.0;
+        $devise = null;
+
+        foreach ($lots as $lot) {
+            if ((int) $lot->id_produit !== (int) $produit->id) {
+                continue;
+            }
+            $stock = (float) ($stockLotDateFin[$lot->id] ?? 0);
+            $prix = (float) ($lot->prix_achat_ht_unitaire ?? 0);
+            if ($stock > 0 && $prix > 0) {
+                $quantite += $stock;
+                $valeur += $stock * $prix;
+                if (!$devise && $lot->devise) {
+                    $devise = $lot->devise->code;
+                }
+            }
+        }
+
+        if ($quantite > 0 && $valeur > 0) {
+            return [
+                'prix' => round($valeur / $quantite, 3),
+                'devise' => $devise ?: 'USD',
+            ];
+        }
+
+        // Aucun lot en stock à la date de fin : dernier prix d'achat connu à cette date
+        $dernierPrix = $produit->historiquePrix()
+            ->with('devise')
+            ->whereNotNull('prix_achat_ht')
+            ->where('prix_achat_ht', '>', 0)
+            ->whereDate('date_application', '<=', $finPeriode->toDateString())
+            ->orderByDesc('date_application')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($dernierPrix) {
+            return [
+                'prix' => round((float) $dernierPrix->prix_achat_ht, 3),
+                'devise' => $dernierPrix->devise->code ?? 'USD',
+            ];
+        }
+
+        // Dernier repli : un lot existant à cette date avec un prix renseigné
+        $lotFallback = Lot::with('devise')
+            ->where('id_produit', $produit->id)
+            ->where('created_at', '<=', $finPeriode)
+            ->where('prix_achat_ht_unitaire', '>', 0)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($lotFallback) {
+            return [
+                'prix' => round((float) $lotFallback->prix_achat_ht_unitaire, 3),
+                'devise' => $lotFallback->devise->code ?? 'USD',
+            ];
+        }
+
+        return ['prix' => 0.0, 'devise' => 'USD'];
+    }
+
     public function rapportStock(Request $request)
     {
         try {
@@ -349,10 +424,20 @@ class RapportController extends Controller
             $magasinId = $request->input('magasin_id');
             $categorieId = $request->input('categorie_id');
 
-            // Lots validés en stock (stock final)
-            $lotQuery = Lot::with(['produit.unite', 'produit.categorie'])
-                ->where('quantite_disponible', '>', 0)
-                ->where('statut_validation', 'VALIDÉ');
+            // Bornes complètes de la période (inclure toute la journée de dateFin)
+            $debutPeriode = Carbon::parse($dateDebut)->startOfDay();
+            $finPeriode = Carbon::parse($dateFin)->endOfDay();
+
+            // Lots validés (tous, même à 0 aujourd'hui : ils peuvent avoir eu du stock à dateFin).
+            // On reconstruit le stock À LA DATE DE FIN de période (et non le stock actuel) :
+            //   stock à dateFin = quantite_disponible actuelle + sorties après dateFin − entrées après dateFin
+            $lotQuery = Lot::with(['produit.unite', 'produit.categorie', 'devise'])
+                ->where('statut_validation', 'VALIDÉ')
+                ->where('created_at', '<=', $finPeriode)
+                ->where(function ($q) use ($finPeriode) {
+                    $q->whereNull('date_peremption')
+                      ->orWhere('date_peremption', '>=', $finPeriode->toDateString());
+                });
 
             if ($magasinId) {
                 $lotQuery->where('id_magasin', $magasinId);
@@ -365,9 +450,39 @@ class RapportController extends Controller
 
             $lots = $lotQuery->get();
 
+            // Mouvements validés postérieurs à la période (pour annuler leur impact dans le stock actuel)
+            $lotIds = $lots->pluck('id')->all();
+            $ajustementsApres = collect();
+            if (!empty($lotIds)) {
+                $ajustementsApres = DB::table('mouvement_stock')
+                    ->join('type_mouvement', 'mouvement_stock.id_type_mouvement', '=', 'type_mouvement.id')
+                    ->where('mouvement_stock.statut_validation', 'VALIDÉ')
+                    ->whereNull('mouvement_stock.deleted_at')
+                    ->where('mouvement_stock.date_mouvement', '>', $finPeriode)
+                    ->whereIn('mouvement_stock.id_lot', $lotIds)
+                    ->selectRaw(
+                        'mouvement_stock.id_lot, ' .
+                        'SUM(CASE WHEN type_mouvement.sens = 1 THEN mouvement_stock.quantite ELSE 0 END) as entrees_apres, ' .
+                        'SUM(CASE WHEN type_mouvement.sens = -1 THEN mouvement_stock.quantite ELSE 0 END) as sorties_apres'
+                    )
+                    ->groupBy('mouvement_stock.id_lot')
+                    ->get()
+                    ->keyBy('id_lot');
+            }
+
+            // Stock de chaque lot à la date de fin de période
+            $stockLotDateFin = [];
+            foreach ($lots as $lot) {
+                $aj = $ajustementsApres[$lot->id] ?? null;
+                $dispo = (float) $lot->quantite_disponible
+                    + (float) ($aj->sorties_apres ?? 0)
+                    - (float) ($aj->entrees_apres ?? 0);
+                $stockLotDateFin[$lot->id] = max(0, $dispo);
+            }
+
             // Mouvements validés de la période
             $mouvementQuery = MouvementStock::with(['lot.produit', 'typeMouvement'])
-                ->whereBetween('date_mouvement', [$dateDebut, $dateFin])
+                ->whereBetween('date_mouvement', [$debutPeriode, $finPeriode])
                 ->where('statut_validation', 'VALIDÉ');
 
             if ($magasinId) {
@@ -395,10 +510,12 @@ class RapportController extends Controller
                 }
             }
 
-            // Produits concernés : ceux en stock final + ceux ayant des mouvements dans la période
+            // Produits concernés : ceux en stock à la date de fin + ceux ayant des mouvements dans la période
             $produitIds = [];
             foreach ($lots as $lot) {
-                $produitIds[$lot->id_produit] = true;
+                if (($stockLotDateFin[$lot->id] ?? 0) > 0) {
+                    $produitIds[$lot->id_produit] = true;
+                }
             }
             foreach (array_merge(array_keys($entreesParProduit), array_keys($sortiesParProduit)) as $id) {
                 $produitIds[$id] = true;
@@ -420,11 +537,11 @@ class RapportController extends Controller
 
             $n = 0;
             foreach ($produits as $produit) {
-                // Stock final = somme des quantités disponibles des lots validés
+                // Stock final = stock du produit À LA FIN DE LA PÉRIODE (reconstruit lot par lot)
                 $qteFinale = 0;
                 foreach ($lots as $lot) {
                     if ($lot->id_produit === $produit->id) {
-                        $qteFinale += $lot->quantite_disponible;
+                        $qteFinale += $stockLotDateFin[$lot->id] ?? 0;
                     }
                 }
 
@@ -434,24 +551,10 @@ class RapportController extends Controller
                 // Stock initial reconstitué : final - entrées + sorties
                 $qteInitiale = $qteFinale - $entrees + $sorties;
 
-                // Prix unitaire : dernier prix d'achat, sinon prix du lot
-                $prixUnitaire = 0;
-                $devise = 'USD';
-                $dernierPrix = $produit->getDernierPrixAchat();
-                if ($dernierPrix) {
-                    $prixUnitaire = (float) ($dernierPrix->prix_achat_ht ?? 0);
-                    if ($dernierPrix->devise) {
-                        $devise = $dernierPrix->devise->code;
-                    }
-                }
-                if ($prixUnitaire <= 0) {
-                    foreach ($lots as $lot) {
-                        if ($lot->id_produit === $produit->id && $lot->prix_achat_ht_unitaire > 0) {
-                            $prixUnitaire = (float) $lot->prix_achat_ht_unitaire;
-                            break;
-                        }
-                    }
-                }
+                // Prix unitaire historique à la date de fin de période (stable dans le temps)
+                $prixHistorique = $this->getPrixUnitaireHistorique($produit, $finPeriode, $lots, $stockLotDateFin);
+                $prixUnitaire = $prixHistorique['prix'];
+                $devise = $prixHistorique['devise'];
 
                 $n++;
                 $lignes[] = [
@@ -1496,6 +1599,13 @@ class RapportController extends Controller
     public function inventaireTheorique(Request $request)
     {
         try {
+            if (!Auth::check() || !Auth::user()->hasRole('ADMIN')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Accès réservé à l\'administrateur'
+                ], 403);
+            }
+
             $magasinId = $request->input('magasin_id');
             $categorieId = $request->input('categorie_id');
 
@@ -1562,6 +1672,13 @@ class RapportController extends Controller
     public function inventaireTheoriqueValorisee(Request $request)
     {
         try {
+            if (!Auth::check() || !Auth::user()->hasRole('ADMIN')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Accès réservé à l\'administrateur'
+                ], 403);
+            }
+
             $magasinId = $request->input('magasin_id');
             $categorieId = $request->input('categorie_id');
 

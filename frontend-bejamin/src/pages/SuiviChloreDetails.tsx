@@ -9,6 +9,7 @@ import { suiviChloreService } from '../services/suivi-chlore';
 import type { SuiviChlore } from '../types/suivi-chlore';
 import { ArrowLeft, Droplets, Calendar, User, Building2, Hash, Edit3, Trash2 } from 'lucide-react';
 import { ConfirmModal } from '../components/ui/confirm-modal';
+import { formatNumber } from '../lib/format';
 
 export function SuiviChloreDetails() {
   const navigate = useNavigate();
@@ -146,8 +147,8 @@ export function SuiviChloreDetails() {
             <InfoItem icon={User} label="Agent" value={data.utilisateur?.full_name} />
             <InfoItem icon={Hash} label="Produit" value={data.lot?.produit?.nom} />
             <InfoItem icon={Hash} label="Code article" value={data.lot?.produit?.code_article} mono />
-            <InfoItem icon={Hash} label="Concentration" value={data.concentration_ppm != null ? `${data.concentration_ppm} ppm` : null} />
-            <InfoItem icon={Hash} label="Temps de trempage" value={data.temps_trempage_minutes != null ? `${data.temps_trempage_minutes} min` : null} />
+            <InfoItem icon={Hash} label="Concentration" value={data.concentration_ppm != null ? `${formatNumber(data.concentration_ppm)} ppm` : null} />
+            <InfoItem icon={Hash} label="Temps de trempage" value={data.temps_trempage_minutes != null ? `${formatNumber(data.temps_trempage_minutes)} min` : null} />
           </CardContent>
         </Card>
 

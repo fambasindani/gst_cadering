@@ -23,7 +23,7 @@ class PeriodeInventaireController extends Controller
             $sortBy = $request->input('sort_by', 'id');
             $sortOrder = $request->input('sort_order', 'desc');
 
-            $query = PeriodeInventaire::with(['magasin', 'inventaires.produit']);
+            $query = PeriodeInventaire::with(['magasin']);
 
             if ($search) {
                 $query->where('libelle', 'LIKE', "%{$search}%");
@@ -75,7 +75,7 @@ class PeriodeInventaireController extends Controller
                 'date_fin' => $validated['date_fin'],
                 'id_magasin' => $validated['id_magasin'],
                 'description' => $validated['description'] ?? null,
-                'statut' => $validated['statut'] ?? 'PREVU',
+                'statut' => $validated['statut'] ?? 'EN_COURS',
             ]);
 
             return response()->json([
@@ -105,7 +105,7 @@ class PeriodeInventaireController extends Controller
     public function show($id)
     {
         try {
-            $periode = PeriodeInventaire::with(['magasin', 'inventaires.produit'])
+            $periode = PeriodeInventaire::with(['magasin'])
                 ->findOrFail($id);
 
             return response()->json([
@@ -129,6 +129,13 @@ class PeriodeInventaireController extends Controller
     {
         try {
             $periode = PeriodeInventaire::findOrFail($id);
+
+            if ($periode->statut === 'CLOTURE' && (!Auth::check() || !Auth::user()->hasRole('ADMIN'))) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Seul un administrateur peut modifier une période clôturée'
+                ], 403);
+            }
 
             $validated = $request->validate([
                 'libelle' => 'sometimes|required|string|max:100',
@@ -232,6 +239,13 @@ class PeriodeInventaireController extends Controller
     public function close($id)
     {
         try {
+            if (!Auth::check() || !Auth::user()->hasRole('ADMIN')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Seul un administrateur peut clôturer une période d\'inventaire'
+                ], 403);
+            }
+
             $periode = PeriodeInventaire::findOrFail($id);
 
             if ($periode->statut !== 'EN_COURS') {

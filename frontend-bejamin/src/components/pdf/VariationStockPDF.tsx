@@ -31,9 +31,7 @@ const wMontant = '22%';
 const wObs = '36%';
 
 function formatMontant(value: number): string {
-  let s = (Number(value) || 0).toFixed(3);
-  if (s.endsWith('0')) s = s.slice(0, -1);
-  return s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return (Number(value) || 0).toFixed(3).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
 interface VariationStockPDFProps {
@@ -74,17 +72,17 @@ export function VariationStockPDF({ period, values }: VariationStockPDFProps) {
 
         <View style={styles.row}>
           <Text style={[styles.cellLabel, { width: wLabel }]}>Chiffre d'affaires réalisé* FOOD</Text>
-          <Text style={[styles.cellRight, { width: wMontant }]}>{v('caFood')}</Text>
+          <Text style={[styles.cellRight, { width: wMontant }]}>{formatMontant(Number(v('caFood')) || 0)}</Text>
           <Text style={[styles.cellObs, { width: wObs }]}>CA hors redevance aéroportuaire</Text>
         </View>
         <View style={[styles.row, styles.rowAlt]}>
           <Text style={[styles.cellLabel, { width: wLabel }]}>Chiffre d'affaires réalisé* LESSIVIEL</Text>
-          <Text style={[styles.cellRight, { width: wMontant }]}>{v('caLessiviel')}</Text>
+          <Text style={[styles.cellRight, { width: wMontant }]}>{formatMontant(Number(v('caLessiviel')) || 0)}</Text>
           <Text style={[styles.cellObs, { width: wObs }]}>CA hors redevance aéroportuaire</Text>
         </View>
         <View style={[styles.row, styles.rowAlt]}>
           <Text style={[styles.cellLabel, { width: wLabel }]}>Chiffre d'affaires Hand + divers</Text>
-          <Text style={[styles.cellRight, { width: wMontant }]}>{v('caHand')}</Text>
+          <Text style={[styles.cellRight, { width: wMontant }]}>{formatMontant(Number(v('caHand')) || 0)}</Text>
           <Text style={[styles.cellObs, { width: wObs }]}>CA hors redevance aéroportuaire</Text>
         </View>
         <View style={styles.totalRow}>
@@ -101,22 +99,22 @@ export function VariationStockPDF({ period, values }: VariationStockPDFProps) {
 
         <View style={styles.row}>
           <Text style={[styles.cellLabel, { width: wLabel }]}>Stock initial FOOD</Text>
-          <Text style={[styles.cellRight, { width: wMontant }]}>{v('stockInitial')}</Text>
+          <Text style={[styles.cellRight, { width: wMontant }]}>{formatMontant(Number(v('stockInitial')) || 0)}</Text>
           <Text style={[styles.cellObs, { width: wObs }]} />
         </View>
         <View style={[styles.row, styles.rowAlt]}>
           <Text style={[styles.cellLabel, { width: wLabel }]}>Achats Matières FOOD du mois*</Text>
-          <Text style={[styles.cellRight, { width: wMontant }]}>{v('achatsFood')}</Text>
+          <Text style={[styles.cellRight, { width: wMontant }]}>{formatMontant(Number(v('achatsFood')) || 0)}</Text>
           <Text style={[styles.cellObs, { width: wObs }]} />
         </View>
         <View style={styles.row}>
           <Text style={[styles.cellLabel, { width: wLabel }]}>Stock initial LESSIVIEL</Text>
-          <Text style={[styles.cellRight, { width: wMontant }]}>{v('stockInitial2')}</Text>
+          <Text style={[styles.cellRight, { width: wMontant }]}>{formatMontant(Number(v('stockInitial2')) || 0)}</Text>
           <Text style={[styles.cellObs, { width: wObs }]} />
         </View>
         <View style={[styles.row, styles.rowAlt]}>
           <Text style={[styles.cellLabel, { width: wLabel }]}>Achats Matières LESSIVIEL du mois*</Text>
-          <Text style={[styles.cellRight, { width: wMontant }]}>{v('achatsLessiviels')}</Text>
+          <Text style={[styles.cellRight, { width: wMontant }]}>{formatMontant(Number(v('achatsLessiviels')) || 0)}</Text>
           <Text style={[styles.cellObs, { width: wObs }]} />
         </View>
         <View style={styles.totalRow}>
@@ -126,12 +124,12 @@ export function VariationStockPDF({ period, values }: VariationStockPDFProps) {
         </View>
         <View style={styles.row}>
           <Text style={[styles.cellLabel, { width: wLabel }]}>Valeur consommation matières FOOD du mois*</Text>
-          <Text style={[styles.cellRight, { width: wMontant }]}>{v('consoFood')}</Text>
+          <Text style={[styles.cellRight, { width: wMontant }]}>{formatMontant(Number(v('consoFood')) || 0)}</Text>
           <Text style={[styles.cellObs, { width: wObs }]} />
         </View>
         <View style={styles.row}>
           <Text style={[styles.cellLabel, { width: wLabel }]}>Valeur consommation matières LESSIVIEL du mois*</Text>
-          <Text style={[styles.cellRight, { width: wMontant }]}>{v('consoLessiviels')}</Text>
+          <Text style={[styles.cellRight, { width: wMontant }]}>{formatMontant(Number(v('consoLessiviels')) || 0)}</Text>
           <Text style={[styles.cellObs, { width: wObs }]} />
         </View>
         <View style={styles.totalRow}>
@@ -148,27 +146,27 @@ export function VariationStockPDF({ period, values }: VariationStockPDFProps) {
 
         <View style={styles.totalRow}>
           <Text style={[styles.totalCellLabel, { width: wLabel }]}>CONSOMMATION NON-AERIENNE</Text>
-          <Text style={[styles.totalCellRight, { width: wMontant }]}>{v('consoNonAerienne')}</Text>
+          <Text style={[styles.totalCellRight, { width: wMontant }]}>{formatMontant(Number(v('consoNonAerienne')) || 0)}</Text>
           <Text style={[styles.totalCellLabel, { width: wObs }]} />
         </View>
         <View style={styles.totalRow}>
           <Text style={[styles.totalCellLabel, { width: wLabel }]}>CONSOMMATION AERIENNE</Text>
-          <Text style={[styles.totalCellRight, { width: wMontant }]}>{v('consoAerienne')}</Text>
+          <Text style={[styles.totalCellRight, { width: wMontant }]}>{formatMontant(Number(v('consoAerienne')) || 0)}</Text>
           <Text style={[styles.totalCellLabel, { width: wObs }]} />
         </View>
         <View style={styles.row}>
           <Text style={[styles.cellLabel, { width: wLabel }]}>RATIO ESTIME</Text>
-          <Text style={[styles.cellRight, { width: wMontant }]}>{v('ratio')}</Text>
+          <Text style={[styles.cellRight, { width: wMontant }]}>{formatMontant(Number(v('ratio')) || 0)}</Text>
           <Text style={[styles.cellObs, { width: wObs }]} />
         </View>
         <View style={[styles.row, styles.rowAlt]}>
           <Text style={[styles.cellLabel, { width: wLabel }]}>CA FOOD ESTIME</Text>
-          <Text style={[styles.cellRight, { width: wMontant }]}>{v('caFoodEstime')}</Text>
+          <Text style={[styles.cellRight, { width: wMontant }]}>{formatMontant(Number(v('caFoodEstime')) || 0)}</Text>
           <Text style={[styles.cellObs, { width: wObs }]} />
         </View>
         <View style={styles.row}>
           <Text style={[styles.cellLabel, { width: wLabel }]}>CA LESSIVIEL ESTIME</Text>
-          <Text style={[styles.cellRight, { width: wMontant }]}>{v('caLessivielEstime')}</Text>
+          <Text style={[styles.cellRight, { width: wMontant }]}>{formatMontant(Number(v('caLessivielEstime')) || 0)}</Text>
           <Text style={[styles.cellObs, { width: wObs }]} />
         </View>
 

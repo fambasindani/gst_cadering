@@ -19,8 +19,8 @@ class CheckPermission
             ], 401);
         }
 
-        // Si l'utilisateur est ADMIN, il a accès à tout
-        if ($user->role && $user->role->nom === 'ADMIN') {
+        // Si l'utilisateur est ADMIN (ou Super ADMIN), il a accès à tout
+        if ($user->hasRole('ADMIN')) {
             return $next($request);
         }
 

@@ -68,8 +68,20 @@ class DashboardController extends Controller
                 ->whereBetween('date_commande', [$dateDebut, $dateFin])
                 ->count();
 
-            // 1.5 Nombre de commandes en attente sur la période (brouillon ou en attente de validation)
-            $commandesEnAttente = BonCommande::where('statut_validation', 'EN ATTENTE')
+            // 1.5 Nombre de commandes à valider sur la période :
+            //     bons en attente de validation ou ayant une réception en attente
+            //     (même logique que la page Validation > Bon de commande)
+            $commandesEnAttente = BonCommande::where(function ($query) {
+                    $query->where('statut_validation', 'EN ATTENTE')
+                        ->orWhereExists(function ($sub) {
+                            $sub->select(DB::raw('1'))
+                                ->from('mouvement_stock')
+                                ->whereColumn('mouvement_stock.reference_document', 'bon_commande.numero_commande')
+                                ->where('mouvement_stock.id_type_mouvement', 1)
+                                ->where('mouvement_stock.statut_validation', 'EN ATTENTE')
+                                ->whereNull('mouvement_stock.deleted_at');
+                        });
+                })
                 ->whereBetween('date_commande', [$dateDebut, $dateFin])
                 ->count();
 
@@ -136,14 +148,39 @@ class DashboardController extends Controller
             $topProduits = LigneCommande::select(
                     'produits.id',
                     'produits.nom',
-                    DB::raw('SUM(ligne_commande.quantite_recue) as total_vendu')
+                    DB::raw('SUM(ligne_commande.quantite_recue) as total_vendu'),
+                    DB::raw('SUM(ligne_commande.quantite_recue * ligne_commande.prix_unitaire_ht) as total_valeur')
                 )
                 ->join('produits', 'ligne_commande.id_produit', '=', 'produits.id')
                 ->join('bon_commande', 'ligne_commande.id_bon_commande', '=', 'bon_commande.id')
                 ->where('bon_commande.statut', 'REÇU')
+                ->where('bon_commande.statut_validation', '!=', 'REJETÉ')
+                ->whereNull('bon_commande.deleted_at')
                 ->whereBetween('bon_commande.date_commande', [$dateDebut, $dateFin])
                 ->groupBy('produits.id', 'produits.nom')
-                ->orderBy('total_vendu', 'desc')
+                ->orderBy('total_valeur', 'desc')
+                ->limit(10)
+                ->get();
+
+            // ============================================================
+            // 3bis. TOP PRODUITS LES PLUS CONSOMMES (sorties de stock)
+            // ============================================================
+            $topProduitsConsommes = MouvementStock::select(
+                    'produits.id',
+                    'produits.nom',
+                    DB::raw('SUM(mouvement_stock.quantite) as total_vendu'),
+                    DB::raw('SUM(mouvement_stock.quantite * COALESCE(lots.prix_achat_ht_unitaire, 0)) as total_valeur')
+                )
+                ->join('lots', 'mouvement_stock.id_lot', '=', 'lots.id')
+                ->join('produits', 'lots.id_produit', '=', 'produits.id')
+                ->where('mouvement_stock.id_type_mouvement', 2) // Sortie consommation
+                ->where('mouvement_stock.statut_validation', 'VALIDÉ')
+                ->whereNull('mouvement_stock.deleted_at')
+                ->whereNull('lots.deleted_at')
+                ->whereNull('produits.deleted_at')
+                ->whereBetween('mouvement_stock.date_mouvement', [$dateDebut, $dateFin])
+                ->groupBy('produits.id', 'produits.nom')
+                ->orderBy('total_valeur', 'desc')
                 ->limit(10)
                 ->get();
 
@@ -159,10 +196,12 @@ class DashboardController extends Controller
                 ->leftJoin('bon_commande', 'partenaires.id', '=', 'bon_commande.id_partenaire')
                 ->whereIn('partenaires.type', ['fournisseur', 'both'])
                 ->where('bon_commande.statut', 'REÇU')
+                ->where('bon_commande.statut_validation', '!=', 'REJETÉ')
+                ->whereNull('bon_commande.deleted_at')
                 ->whereBetween('bon_commande.date_commande', [$dateDebut, $dateFin])
                 ->groupBy('partenaires.id', 'partenaires.nom')
-                ->orderBy('total_commandes', 'desc')
                 ->orderBy('total_montant', 'desc')
+                ->orderBy('total_commandes', 'desc')
                 ->limit(5)
                 ->get();
 
@@ -326,6 +365,7 @@ class DashboardController extends Controller
                     // Graphiques / Tendances
                     'evolution_commandes' => $evolutionCommandes,
                     'top_produits' => $topProduits,
+                    'top_produits_consommes' => $topProduitsConsommes,
                     'top_fournisseurs' => $topFournisseurs,
                     'repartition_categorie' => $repartitionCategorie,
 
@@ -346,6 +386,41 @@ class DashboardController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors de la récupération du dashboard',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Détail d'un fournisseur du Top : liste de ses bons de commande sur la période
+     */
+    public function bonsFournisseur($fournisseurId, Request $request)
+    {
+        try {
+            $dateDebut = Carbon::parse($request->input('date_debut', now()->subMonths(6)))->startOfDay();
+            $dateFin = Carbon::parse($request->input('date_fin', now()))->endOfDay();
+
+            $bons = BonCommande::where('id_partenaire', $fournisseurId)
+                ->where('statut', 'REÇU')
+                ->where('statut_validation', '!=', 'REJETÉ')
+                ->whereBetween('date_commande', [$dateDebut, $dateFin])
+                ->orderBy('montant_total_ht', 'desc')
+                ->get(['id', 'numero_commande', 'date_commande', 'montant_total_ht', 'statut', 'statut_validation']);
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'fournisseur' => Partenaire::find($fournisseurId),
+                    'bons' => $bons,
+                    'total_commandes' => $bons->count(),
+                    'total_montant' => round($bons->sum('montant_total_ht'), 3),
+                ],
+                'message' => 'Bons de commande du fournisseur récupérés avec succès'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la récupération des bons du fournisseur',
                 'error' => $e->getMessage()
             ], 500);
         }

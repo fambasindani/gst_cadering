@@ -7,6 +7,7 @@ use App\Models\Lot;
 use App\Models\Produit;
 use App\Models\MouvementStock;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
 use App\Helpers\CodeGenerator;
@@ -59,8 +60,10 @@ class LotController extends Controller
             }
 
             if ($disponible) {
-                // Stock disponible = quantité > 0 et lot non périmé
-                $query->where('quantite_disponible', '>', 0)->nonPerime();
+                // Stock disponible = quantité > 0, lot non périmé et produit validé
+                $query->where('quantite_disponible', '>', 0)
+                    ->nonPerime()
+                    ->whereHas('produit', fn ($q) => $q->where('statut_validation', 'VALIDÉ'));
             }
 
             if ($dateDebut) {
@@ -128,7 +131,12 @@ class LotController extends Controller
     {
         try {
             $validated = $request->validate([
-                'id_produit' => 'required|exists:produits,id',
+                'id_produit' => [
+                    'required',
+                    Rule::exists('produits', 'id')->where(fn ($q) => $q
+                        ->where('statut_validation', 'VALIDÉ')
+                        ->whereNull('deleted_at')),
+                ],
                 'id_magasin' => 'required|exists:magasins,id',
                 'numero_lot' => 'nullable|string|max:50',
                 'quantite_recue' => 'required|numeric|min:0.001',
@@ -138,6 +146,8 @@ class LotController extends Controller
                 'prix_achat_ht_unitaire' => 'nullable|numeric|min:0',
                 'id_devise' => 'nullable|exists:devises,id',
                 'commentaire' => 'nullable|string',
+            ], [
+                'id_produit.exists' => 'Le produit sélectionné doit être validé avant utilisation.',
             ]);
 
             // Auto-générer le numéro de lot si non fourni

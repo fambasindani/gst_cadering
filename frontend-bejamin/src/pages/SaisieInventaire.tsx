@@ -67,7 +67,7 @@ export function SaisieInventaire() {
   const [actionLoading, setActionLoading] = useState<number | null>(null);
 
   // Saisie rapide : liste scrollable de tous les produits avec stock théorique
-  const [theoriqueList, setTheoriqueList] = useState<{ id_produit: number; nom: string; code_article: string; categorie: string; stock_theorique: number }[]>([]);
+  const [theoriqueList, setTheoriqueList] = useState<{ id_produit: number; nom: string; code_article: string; categorie: string; stock_theorique?: number }[]>([]);
   const [physiqueMap, setPhysiqueMap] = useState<Record<string, string>>({});
   const [theoriqueLoading, setTheoriqueLoading] = useState(false);
   const [theoriqueSearch, setTheoriqueSearch] = useState('');

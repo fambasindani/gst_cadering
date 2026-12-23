@@ -43,8 +43,10 @@ const styles = StyleSheet.create({
   footerText: { fontSize: 6, color: '#999' },
 });
 
-const fmt = (n: number | string | null | undefined, decimals = 2) =>
-  Number(n ?? 0).toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+const fmt = (n: number | string | null | undefined, decimals = 3) => {
+  const s = Number(n ?? 0).toFixed(decimals);
+  return s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+};
 
 export function FicheTechniqueRapportPDF({ data }: { data: RapportFicheTechniqueData }) {
   const { menu, totalArticles, coutTotalFiche, coutParPassagerTotal } = data;

@@ -10,6 +10,8 @@ import type { ControleLivraison } from '../types/controle-livraison';
 import { ArrowLeft, Truck, Calendar, User, Building2, Hash, Edit3, Trash2, Clock, Thermometer } from 'lucide-react';
 import { ConfirmModal } from '../components/ui/confirm-modal';
 
+import { formatNumber } from '../lib/format';
+
 export function ControleLivraisonDetails() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -160,8 +162,8 @@ export function ControleLivraisonDetails() {
           <CardContent className="space-y-4">
             <InfoItem icon={Clock} label="Heure début" value={data.heure_debut || null} />
             <InfoItem icon={Clock} label="Heure fin" value={data.heure_fin || null} />
-            <InfoItem icon={Thermometer} label="Final holding temperature" value={data.final_holding_temperature != null ? `${data.final_holding_temperature}°C` : null} />
-            <InfoItem icon={Thermometer} label="Réception client temperature" value={data.reception_client_temperature != null ? `${data.reception_client_temperature}°C` : null} />
+            <InfoItem icon={Thermometer} label="Final holding temperature" value={data.final_holding_temperature != null ? `${formatNumber(data.final_holding_temperature)}°C` : null} />
+            <InfoItem icon={Thermometer} label="Réception client temperature" value={data.reception_client_temperature != null ? `${formatNumber(data.reception_client_temperature)}°C` : null} />
           </CardContent>
         </Card>
       </div>

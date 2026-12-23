@@ -19,6 +19,7 @@ import {
   CalendarRange, MapPin, Percent, Building2,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { formatNumber } from '../lib/format';
 
 interface ItemRow {
   key: string;
@@ -132,7 +133,7 @@ export function FicheTechniqueMenuForm() {
   const sommeTotale = items.reduce((s, i) => s + (Number(i.pourcentage) || 0), 0);
 
   const itemOptions = [
-    ...recettes.map(r => ({ id: r.id, nom: `${r.nom} [${r.code}]`, value: `recette:${r.id}`, sousTitre: `Recette · Coût unit. ${r.cout_unitaire}` })),
+    ...recettes.map(r => ({ id: r.id, nom: `${r.nom} [${r.code}]`, value: `recette:${r.id}`, sousTitre: `Recette · Coût unit. ${formatNumber(r.cout_unitaire)}` })),
     ...produits.map(p => ({ id: p.id + 100000, nom: `${p.nom} [${p.code_article}]`, value: `produit:${p.id}`, sousTitre: 'Produit' })),
   ];
 
@@ -365,7 +366,7 @@ export function FicheTechniqueMenuForm() {
               <div className="flex items-center gap-2">
                 <Label className="text-sm font-semibold text-gray-700">Total pourcentages</Label>
                 <Badge variant={Math.round(sommeTotale) === 100 ? 'success' : 'warning'} className="text-sm">
-                  {sommeTotale} %
+                  {formatNumber(sommeTotale)} %
                 </Badge>
               </div>
             </div>

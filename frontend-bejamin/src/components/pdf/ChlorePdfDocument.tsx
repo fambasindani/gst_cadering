@@ -1,5 +1,6 @@
 import { Image, Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
+import { formatNumber } from '../../lib/format';
 import type { SuiviChlore } from '../../types/suivi-chlore';
 
 const styles = StyleSheet.create({
@@ -84,8 +85,8 @@ export function ChlorePdfDocument({ data }: Props) {
               <Text style={[styles.tableCol, { width: '18%' }]}>{row.lot?.produit?.nom || '-'}</Text>
               <Text style={[styles.tableCol, { width: '14%', textAlign: 'center' }]}>{row.lot?.numero_lot || '-'}</Text>
               <Text style={[styles.tableCol, { width: '15%', textAlign: 'center' }]}>{formatDate(row.date_operation)}</Text>
-              <Text style={[styles.tableCol, { width: '18%', textAlign: 'center' }]}>{row.concentration_ppm != null ? String(row.concentration_ppm) : '-'}</Text>
-              <Text style={[styles.tableCol, { width: '18%', textAlign: 'center' }]}>{row.temps_trempage_minutes != null ? String(row.temps_trempage_minutes) : '-'}</Text>
+              <Text style={[styles.tableCol, { width: '18%', textAlign: 'center' }]}>{row.concentration_ppm != null ? formatNumber(row.concentration_ppm) : '-'}</Text>
+              <Text style={[styles.tableCol, { width: '18%', textAlign: 'center' }]}>{row.temps_trempage_minutes != null ? formatNumber(row.temps_trempage_minutes) : '-'}</Text>
               <Text style={[styles.tableCol, { width: '35%' }]}>{row.commentaire_action_corrective || '-'}</Text>
             </View>
           ))}

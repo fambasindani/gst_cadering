@@ -20,7 +20,7 @@ import type { FicheTechnique, EntreeRecette } from '../types/fiche-technique';
 import {
   Save, Loader2, FileText, CalendarDays, DollarSign, Scale, CheckCircle2, Users, Repeat, Trash2, ClipboardList, Download,
 } from 'lucide-react';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatNumber } from '../lib/format';
 
 export function EntreeRecette() {
   const { toast } = useToast();
@@ -177,7 +177,7 @@ export function EntreeRecette() {
                     <div className="flex items-center gap-2 text-sm text-gray-700">
                       <Scale className="w-4 h-4 text-royal-700" />
                       <span className="font-medium">Rendement :</span>
-                      <span>{selectedFiche.rendement} portion(s) de {Number(selectedFiche.poids_portion) || 0} {selectedFiche.unite_poids_portion || 'gm'}</span>
+                      <span>{formatNumber(selectedFiche.rendement)} portion(s) de {formatNumber(Number(selectedFiche.poids_portion) || 0)} {selectedFiche.unite_poids_portion || 'gm'}</span>
                     </div>
                     <div className="flex items-center gap-2 text-sm text-gray-700">
                       <DollarSign className="w-4 h-4 text-royal-700" />
@@ -216,7 +216,7 @@ export function EntreeRecette() {
                       className="h-11 border-gray-200 shadow-sm" />
                     {selectedFiche && portions > 0 && (
                       <p className="text-xs text-gray-500 mt-1.5">
-                        = {passagesCalcules} passage{passagesCalcules > 1 ? 's' : ''} de {selectedFiche.rendement} portion(s)
+                        = {formatNumber(passagesCalcules)} passage{passagesCalcules > 1 ? 's' : ''} de {formatNumber(selectedFiche.rendement)} portion(s)
                       </p>
                     )}
                   </div>
@@ -249,7 +249,7 @@ export function EntreeRecette() {
                   <>
                     <div>
                       <div className="text-sm text-gray-500">Portions (passagers)</div>
-                      <div className="text-xl font-semibold text-gray-900">{portions || '-'}</div>
+                      <div className="text-xl font-semibold text-gray-900">{portions ? formatNumber(portions) : '-'}</div>
                     </div>
                     <div>
                       <div className="text-sm text-gray-500">Passages nécessaires</div>
@@ -280,8 +280,8 @@ export function EntreeRecette() {
                   </div>
                   <div className="text-sm space-y-1 text-gray-600">
                     <p><span className="font-medium">Client :</span> {result.recette.partenaire?.nom || '-'}</p>
-                    <p><span className="font-medium">Portions (passagers) :</span> {result.nombre_portions}</p>
-                    <p><span className="font-medium">Passages :</span> {result.nombre_passages}</p>
+                    <p><span className="font-medium">Portions (passagers) :</span> {formatNumber(result.nombre_portions)}</p>
+                    <p><span className="font-medium">Passages :</span> {formatNumber(result.nombre_passages)}</p>
                     <p><span className="font-medium">Date :</span> {result.recette.date_production ? new Date(result.recette.date_production).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-'}</p>
                     <p><span className="font-medium">Coût total :</span> {formatCurrency(result.cout_total ?? 0)}</p>
                   </div>
@@ -345,8 +345,8 @@ export function EntreeRecette() {
                           {h.fiche_technique?.code ? `[${h.fiche_technique.code}] ` : ''}{h.fiche_technique?.nom || '-'}
                         </td>
                         <td className="px-4 py-3 text-gray-600">{h.partenaire?.nom || '-'}</td>
-                        <td className="px-4 py-3 text-right font-mono text-gray-700">{h.nombre_portions ?? 0}</td>
-                        <td className="px-4 py-3 text-right font-mono text-gray-400">{h.nombre_passages}</td>
+                        <td className="px-4 py-3 text-right font-mono text-gray-700">{formatNumber(h.nombre_portions ?? 0)}</td>
+                        <td className="px-4 py-3 text-right font-mono text-gray-400">{formatNumber(h.nombre_passages)}</td>
                         <td className="px-4 py-3 text-right font-mono font-medium text-gray-900">
                           {formatCurrency((Number(h.fiche_technique?.cout_unitaire) || 0) * (Number(h.nombre_portions) || 0))}
                         </td>

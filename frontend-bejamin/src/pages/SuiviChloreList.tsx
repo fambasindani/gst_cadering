@@ -17,6 +17,7 @@ import { Search, RefreshCw, Eye, Edit3, Trash2, Plus, Filter, Droplets, FileDown
 import { pdf } from '@react-pdf/renderer';
 import { ChlorePdfDocument } from '../components/pdf/ChlorePdfDocument';
 import { cn } from '../lib/utils';
+import { formatNumber } from '../lib/format';
 
 export function SuiviChloreList() {
   const navigate = useNavigate();
@@ -301,10 +302,10 @@ export function SuiviChloreList() {
                           </p>
                         </TableCell>
                         <TableCell className="font-mono text-sm">
-                          {item.concentration_ppm != null ? `${item.concentration_ppm} ppm` : '-'}
+                          {item.concentration_ppm != null ? `${formatNumber(item.concentration_ppm)} ppm` : '-'}
                         </TableCell>
                         <TableCell className="font-mono text-sm">
-                          {item.temps_trempage_minutes != null ? `${item.temps_trempage_minutes} min` : '-'}
+                          {item.temps_trempage_minutes != null ? `${formatNumber(item.temps_trempage_minutes)} min` : '-'}
                         </TableCell>
                         <TableCell className="font-mono text-sm">{item.lot?.numero_lot || '-'}</TableCell>
                         <TableCell>{item.partenaire?.nom || '-'}</TableCell>

@@ -9,6 +9,7 @@ import { cuissonService } from '../services/cuisson';
 import type { CuissonTracabilite } from '../types/cuisson';
 import { ArrowLeft, Flame, Calendar, User, Thermometer, Clock, Hash, Edit3, Trash2 } from 'lucide-react';
 import { ConfirmModal } from '../components/ui/confirm-modal';
+import { formatNumber } from '../lib/format';
 
 export function CuissonDetails() {
   const navigate = useNavigate();
@@ -165,8 +166,8 @@ export function CuissonDetails() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <InfoItem icon={Hash} label="Quantité avant cuisson" value={data.quantite_avant_cuisson} />
-            <InfoItem icon={Hash} label="Quantité après cuisson" value={data.quantite_apres_cuisson} />
+            <InfoItem icon={Hash} label="Quantité avant cuisson" value={data.quantite_avant_cuisson != null ? formatNumber(data.quantite_avant_cuisson) : null} />
+            <InfoItem icon={Hash} label="Quantité après cuisson" value={data.quantite_apres_cuisson != null ? formatNumber(data.quantite_apres_cuisson) : null} />
             <InfoItem icon={Hash} label="DLC / DLUO" value={data.dlc_dluo} />
             <InfoItem icon={Hash} label="Numéro de lot" value={data.lot?.numero_lot} mono />
             <InfoItem icon={Hash} label="Numéro lot créé" value={data.numero_lot_cree} mono />
@@ -182,7 +183,7 @@ export function CuissonDetails() {
           </CardHeader>
           <CardContent className="space-y-4">
             <InfoItem icon={Clock} label="Heure fin cuisson" value={data.heure_fin_cuisson || '-'} />
-            <InfoItem icon={Thermometer} label="Température cœur cuisson" value={data.temperature_coeur_cuisson} suffix=" °C" />
+            <InfoItem icon={Thermometer} label="Température cœur cuisson" value={data.temperature_coeur_cuisson != null ? formatNumber(data.temperature_coeur_cuisson) : null} suffix=" °C" />
           </CardContent>
         </Card>
 
@@ -196,7 +197,7 @@ export function CuissonDetails() {
           <CardContent className="space-y-4">
             <InfoItem icon={Clock} label="Heure début refroidissement" value={data.heure_debut_refroidissement || '-'} />
             <InfoItem icon={Clock} label="Heure fin refroidissement" value={data.heure_fin_refroidissement || '-'} />
-            <InfoItem icon={Thermometer} label="Température cœur refroidissement" value={data.temperature_coeur_refroidissement} suffix=" °C" />
+            <InfoItem icon={Thermometer} label="Température cœur refroidissement" value={data.temperature_coeur_refroidissement != null ? formatNumber(data.temperature_coeur_refroidissement) : null} suffix=" °C" />
           </CardContent>
         </Card>
       </div>

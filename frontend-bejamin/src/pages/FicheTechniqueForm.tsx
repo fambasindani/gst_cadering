@@ -21,7 +21,7 @@ import { ficheTechniqueService } from '../services/fiche-technique';
 import { produitService } from '../services/produit';
 import { ArrowLeft, Save, Loader2, Plus, Trash2, FileText, MapPin, Hash, DollarSign, Package, Download, Scale } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatNumber } from '../lib/format';
 
 interface IngredientRow {
   key: string;
@@ -346,7 +346,7 @@ export function FicheTechniqueForm() {
                 </div>
                 <div>
                   <div className="text-sm text-gray-500">Rendement</div>
-                  <div className="text-xl font-semibold text-gray-900">{values.rendement || 0} portion(s)</div>
+                  <div className="text-xl font-semibold text-gray-900">{formatNumber(Number(values.rendement) || 0)} portion(s)</div>
                 </div>
                 <div>
                   <div className="text-sm text-gray-500">Coût matière total (estimé)</div>

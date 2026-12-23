@@ -1,7 +1,7 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import type { FicheTechnique } from '../../types/fiche-technique';
-import { formatCurrency } from '../../lib/format';
+import { formatCurrency, formatNumber } from '../../lib/format';
 
 const styles = StyleSheet.create({
   page: { padding: 35, fontSize: 9, fontFamily: 'Helvetica' },
@@ -62,7 +62,7 @@ export function RapportRecettePDF({ fiches }: { fiches: FicheTechnique[] }) {
             <Text style={styles.statLabel}>Coût total</Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={styles.statValue}>{totalRendement}</Text>
+            <Text style={styles.statValue}>{formatNumber(totalRendement)}</Text>
             <Text style={styles.statLabel}>Rendement total</Text>
           </View>
         </View>

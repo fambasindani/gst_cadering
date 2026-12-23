@@ -17,7 +17,7 @@ import {
   Building2, Scale, Tag, FileText, Calendar, Hash, Loader2,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatNumber } from '../lib/format';
 
 export function StockMouvementProduitDetails() {
   const { id } = useParams<{ id: string }>();
@@ -113,7 +113,7 @@ export function StockMouvementProduitDetails() {
           </div>
         </div>
         <Badge className="bg-royal-50 text-royal-700 border border-royal-200 text-xs font-medium">
-          Stock total : <strong className="ml-1">{produit.stock_total ?? '-'}</strong>
+          Stock total : <strong className="ml-1">{produit.stock_total != null ? formatNumber(produit.stock_total) : '-'}</strong>
         </Badge>
       </div>
 
@@ -154,10 +154,10 @@ export function StockMouvementProduitDetails() {
                 </CardTitle>
                 <div className="flex items-center gap-3 text-sm">
                   <span className="flex items-center gap-1.5 text-emerald-700 font-medium">
-                    <ArrowDownCircle className="w-4 h-4" /> Entrées: <strong>{totalEntrees}</strong>
+                    <ArrowDownCircle className="w-4 h-4" /> Entrées: <strong>{formatNumber(totalEntrees)}</strong>
                   </span>
                   <span className="flex items-center gap-1.5 text-red-600 font-medium">
-                    <ArrowUpCircle className="w-4 h-4" /> Sorties: <strong>{totalSorties}</strong>
+                    <ArrowUpCircle className="w-4 h-4" /> Sorties: <strong>{formatNumber(totalSorties)}</strong>
                   </span>
                 </div>
               </div>
@@ -203,7 +203,7 @@ export function StockMouvementProduitDetails() {
                               {m.partenaire?.nom || (isEntree ? m.lot?.partenaire?.nom : null) || '-'}
                             </TableCell>
                             <TableCell className={cn('text-right font-mono text-sm font-semibold', isEntree ? 'text-emerald-700' : 'text-red-600')}>
-                              {isEntree ? '+' : '-'}{m.quantite}
+                              {isEntree ? '+' : '-'}{formatNumber(m.quantite)}
                             </TableCell>
                             <TableCell className="hidden md:table-cell text-sm text-gray-600">{m.statut_validation}</TableCell>
                           </TableRow>

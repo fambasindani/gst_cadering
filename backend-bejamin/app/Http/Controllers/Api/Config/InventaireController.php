@@ -53,11 +53,17 @@ class InventaireController extends Controller
 
             $data = $query->orderBy($sortBy, $sortOrder)->paginate($perPage);
 
-            // Le stock théorique est recalculé en direct (le stocké peut être obsolète si des mouvements ont eu lieu après la saisie)
+            // Le stock théorique est recalculé en direct pour une période en cours.
+            // Pour une période clôturée, on conserve le théorique historique figé à la saisie.
             foreach ($data as $inventaire) {
-                $theoriqueActuel = $this->getStockTheoriqueActuel((int) $inventaire->id_produit, (int) $inventaire->id_magasin);
-                $inventaire->stock_theorique = $theoriqueActuel;
-                $inventaire->ecart = (int) $inventaire->stock_physique_compte - $theoriqueActuel;
+                $theoriqueStocke = (int) $inventaire->stock_theorique;
+                $estCloture = $inventaire->periodeInventaire && $inventaire->periodeInventaire->statut === 'CLOTURE';
+                $theorique = $estCloture
+                    ? $theoriqueStocke
+                    : $this->getStockTheoriqueActuel((int) $inventaire->id_produit, (int) $inventaire->id_magasin);
+                $inventaire->stock_theorique = $theorique;
+                $inventaire->ecart = (int) $inventaire->stock_physique_compte - $theorique;
+                $this->masquerTheorique($inventaire);
             }
 
             return response()->json([
@@ -89,6 +95,145 @@ class InventaireController extends Controller
     }
 
     /**
+     * Seul un ADMIN / Super ADMIN voit les quantités théoriques,
+     * les rapports et peut valider/clôturer l'inventaire.
+     */
+    private function estAdmin(): bool
+    {
+        return Auth::check() && Auth::user()->hasRole('ADMIN');
+    }
+
+    /**
+     * Masque les données théoriques/écarts pour les personnes qui font l'inventaire.
+     */
+    private function masquerTheorique($inventaire)
+    {
+        if (!$this->estAdmin()) {
+            $inventaire->makeHidden(['stock_theorique', 'ecart', 'ecart_saisie']);
+        }
+        return $inventaire;
+    }
+
+    /**
+     * Applique un delta de stock sur un produit/magasin :
+     *  - delta > 0 : crée un lot d'ajustement + mouvement type 3
+     *  - delta < 0 : retire du stock en FIFO + mouvements type 4
+     */
+    private function appliquerDeltaStock(int $idProduit, int $idMagasin, int $delta, PeriodeInventaire $periode, string $suffixeReference = ''): array
+    {
+        if ($delta === 0) {
+            return ['ajuste' => false, 'ajoute' => 0, 'retire' => 0];
+        }
+
+        $reference = 'INV-' . $periode->id . '-' . $idProduit . $suffixeReference;
+        $commentaire = 'Ajustement inventaire : ' . $periode->libelle . ($suffixeReference ? ' (modification)' : '');
+        $ajoute = 0;
+        $retire = 0;
+
+        if ($delta > 0) {
+            $numeroLot = CodeGenerator::lot();
+            $lot = Lot::create([
+                'id_produit' => $idProduit,
+                'id_magasin' => $idMagasin,
+                'numero_lot' => $numeroLot,
+                'code_qr' => Lot::generateQrCode($numeroLot),
+                'quantite_recue' => $delta,
+                'quantite_disponible' => $delta,
+                'date_peremption' => now()->addYears(10)->toDateString(),
+                'date_reception' => now(),
+                'valide_par' => Auth::id(),
+                'date_validation' => now(),
+                'statut_validation' => 'VALIDÉ',
+                'commentaire' => $commentaire,
+            ]);
+
+            MouvementStock::create([
+                'id_lot' => $lot->id,
+                'id_type_mouvement' => 3, // Ajustement positif
+                'quantite' => $delta,
+                'date_mouvement' => now(),
+                'id_utilisateur' => Auth::id(),
+                'reference_document' => $reference,
+                'commentaire' => $commentaire,
+                'id_periode_inventaire' => $periode->id,
+                'valide_par' => Auth::id(),
+                'date_validation' => now(),
+                'statut_validation' => 'VALIDÉ',
+            ]);
+
+            $ajoute = $delta;
+        } else {
+            $objectif = abs($delta);
+            $lots = Lot::where('id_produit', $idProduit)
+                ->where('id_magasin', $idMagasin)
+                ->where('statut_validation', 'VALIDÉ')
+                ->where('quantite_disponible', '>', 0)
+                ->orderBy('id', 'asc')
+                ->get();
+
+            foreach ($lots as $lot) {
+                if ($objectif <= 0) {
+                    break;
+                }
+                $retrait = min($lot->quantite_disponible, $objectif);
+                $lot->decrement('quantite_disponible', $retrait);
+                $objectif -= $retrait;
+                $retire += $retrait;
+
+                MouvementStock::create([
+                    'id_lot' => $lot->id,
+                    'id_type_mouvement' => 4, // Ajustement négatif
+                    'quantite' => $retrait,
+                    'date_mouvement' => now(),
+                    'id_utilisateur' => Auth::id(),
+                    'reference_document' => $reference,
+                    'commentaire' => $commentaire,
+                    'id_periode_inventaire' => $periode->id,
+                    'valide_par' => Auth::id(),
+                    'date_validation' => now(),
+                    'statut_validation' => 'VALIDÉ',
+                ]);
+            }
+        }
+
+        return ['ajuste' => ($ajoute + $retire) > 0, 'ajoute' => $ajoute, 'retire' => $retire];
+    }
+
+    /**
+     * Applique les comptages physiques de la période au stock réel.
+     */
+    private function appliquerAjustementsPeriode(PeriodeInventaire $periode): array
+    {
+        $inventaires = Inventaire::where('id_periode_inventaire', $periode->id)->get();
+        $produitsAjustes = 0;
+        $totalAjoute = 0;
+        $totalRetire = 0;
+
+        foreach ($inventaires as $inventaire) {
+            $disponibleActuel = $this->getStockTheoriqueActuel((int) $inventaire->id_produit, (int) $inventaire->id_magasin);
+            $delta = (int) $inventaire->stock_physique_compte - $disponibleActuel;
+            $res = $this->appliquerDeltaStock(
+                (int) $inventaire->id_produit,
+                (int) $inventaire->id_magasin,
+                $delta,
+                $periode
+            );
+
+            if ($res['ajuste']) {
+                $produitsAjustes++;
+            }
+            $totalAjoute += $res['ajoute'];
+            $totalRetire += $res['retire'];
+        }
+
+        return [
+            'produits_ajustes' => $produitsAjustes,
+            'total_ajoute' => $totalAjoute,
+            'total_retire' => $totalRetire,
+        ];
+    }
+
+    /**
      * Stock théorique de tous les produits actifs pour un magasin (lecture seule).
      */
     public function theorique(Request $request)
@@ -110,13 +255,16 @@ class InventaireController extends Controller
                 ->where('actif', true)
                 ->get(['id', 'nom', 'code_article', 'id_categorie'])
                 ->map(function ($p) use ($stocks) {
-                    return [
+                    $row = [
                         'id_produit' => (int) $p->id,
                         'nom' => $p->nom,
                         'code_article' => $p->code_article,
                         'categorie' => $p->categorie->nom ?? '',
-                        'stock_theorique' => (int) ($stocks[$p->id] ?? 0),
                     ];
+                    if ($this->estAdmin()) {
+                        $row['stock_theorique'] = (int) ($stocks[$p->id] ?? 0);
+                    }
+                    return $row;
                 });
 
             // Tri : Food et autres d'abord, Lessiviel en dernier, puis ordre alphabétique (insensible aux accents)
@@ -202,7 +350,7 @@ class InventaireController extends Controller
 
             return response()->json([
                 'success' => true,
-                'data' => $inventaire->load(['periodeInventaire', 'produit', 'magasin']),
+                'data' => $this->masquerTheorique($inventaire->load(['periodeInventaire', 'produit', 'magasin'])),
                 'message' => 'Inventaire créé avec succès'
             ], 201);
 
@@ -232,7 +380,7 @@ class InventaireController extends Controller
 
             return response()->json([
                 'success' => true,
-                'data' => $inventaire,
+                'data' => $this->masquerTheorique($inventaire),
                 'message' => 'Détail de l\'inventaire récupéré avec succès'
             ]);
 
@@ -315,6 +463,12 @@ class InventaireController extends Controller
                 ->whereIn('id', collect($created)->pluck('id'))
                 ->get();
 
+            if (!$this->estAdmin()) {
+                foreach ($inventaires as $inv) {
+                    $this->masquerTheorique($inv);
+                }
+            }
+
             $message = count($created) . ' inventaire(s) créé(s) avec succès';
             if (count($ignores) > 0) {
                 $message .= ', ' . count($ignores) . ' ignoré(s) (produit déjà saisi)';
@@ -346,16 +500,25 @@ class InventaireController extends Controller
     }
 
     /**
-     * Modifier un inventaire (seulement si période en cours)
+     * Modifier un inventaire :
+     * - période EN_COURS : créateur / admin
+     * - période CLOTURE : ADMIN / Super ADMIN uniquement (avec réajustement du stock si déjà appliqué)
      */
     public function update(Request $request, $id)
     {
         try {
-            $inventaire = Inventaire::findOrFail($id);
-
-            // Vérifier que la période est en cours
+            $inventaire = Inventaire::with('periodeInventaire')->findOrFail($id);
             $periode = $inventaire->periodeInventaire;
-            if ($periode->statut !== 'EN_COURS') {
+            $estAdmin = $this->estAdmin();
+
+            if ($periode->statut === 'CLOTURE' && !$estAdmin) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Seul un administrateur peut modifier un inventaire clôturé'
+                ], 403);
+            }
+
+            if ($periode->statut !== 'EN_COURS' && !$estAdmin) {
                 return response()->json([
                     'success' => false,
                     'message' => 'L\'inventaire ne peut être modifié que pour une période en cours'
@@ -367,16 +530,43 @@ class InventaireController extends Controller
                 'commentaire' => 'nullable|string',
             ]);
 
-            $inventaire->update([
-                'stock_physique_compte' => $validated['stock_physique_compte'],
-                'ecart_saisie' => $validated['stock_physique_compte'] - $inventaire->stock_theorique,
-                'commentaire' => $validated['commentaire'] ?? null,
-            ]);
+            $anciennePhysique = (int) $inventaire->stock_physique_compte;
+            $nouvellePhysique = (int) $validated['stock_physique_compte'];
+            $stockApplique = MouvementStock::where('id_periode_inventaire', $periode->id)
+                ->whereIn('id_type_mouvement', [3, 4])
+                ->exists();
+
+            DB::transaction(function () use ($inventaire, $validated, $periode, $anciennePhysique, $nouvellePhysique, $stockApplique, $estAdmin) {
+                $inventaire->update([
+                    'stock_physique_compte' => $validated['stock_physique_compte'],
+                    'ecart_saisie' => $validated['stock_physique_compte'] - $inventaire->stock_theorique,
+                    'commentaire' => $validated['commentaire'] ?? null,
+                ]);
+
+                // Modification ADMIN d'un inventaire déjà clôturé et appliqué au stock :
+                // appliquer uniquement la différence entre l'ancien et le nouveau comptage.
+                if ($estAdmin && $periode->statut === 'CLOTURE' && $stockApplique) {
+                    $deltaModification = $nouvellePhysique - $anciennePhysique;
+                    if ($deltaModification !== 0) {
+                        $this->appliquerDeltaStock(
+                            (int) $inventaire->id_produit,
+                            (int) $inventaire->id_magasin,
+                            $deltaModification,
+                            $periode,
+                            '-MOD-' . $inventaire->id . '-' . time()
+                        );
+                    }
+                }
+            });
+
+            $inventaire->refresh();
 
             return response()->json([
                 'success' => true,
-                'data' => $inventaire->load(['periodeInventaire', 'produit', 'magasin']),
-                'message' => 'Inventaire mis à jour avec succès'
+                'data' => $this->masquerTheorique($inventaire->load(['periodeInventaire', 'produit', 'magasin'])),
+                'message' => $periode->statut === 'CLOTURE'
+                    ? 'Inventaire clôturé modifié avec succès (stock réajusté)'
+                    : 'Inventaire mis à jour avec succès'
             ]);
 
         } catch (ValidationException $e) {
@@ -432,6 +622,13 @@ class InventaireController extends Controller
     public function genererAjustements($periodeId)
     {
         try {
+            if (!$this->estAdmin()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Accès réservé à l\'administrateur'
+                ], 403);
+            }
+
             $periode = PeriodeInventaire::findOrFail($periodeId);
 
             if ($periode->statut !== 'CLOTURE') {
@@ -499,6 +696,13 @@ class InventaireController extends Controller
     public function mettreAJourStock($periodeId)
     {
         try {
+            if (!$this->estAdmin()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Accès réservé à l\'administrateur'
+                ], 403);
+            }
+
             $periode = PeriodeInventaire::findOrFail($periodeId);
 
             if ($periode->statut !== 'CLOTURE') {
@@ -567,6 +771,7 @@ class InventaireController extends Controller
                             'code_qr' => Lot::generateQrCode($numeroLot),
                             'quantite_recue' => $delta,
                             'quantite_disponible' => $delta,
+                            'date_peremption' => now()->addYears(10)->toDateString(),
                             'date_reception' => now(),
                             'valide_par' => Auth::id(),
                             'date_validation' => now(),
@@ -660,11 +865,111 @@ class InventaireController extends Controller
     }
 
     /**
+     * Valider et clôturer l'inventaire :
+     * le stock physique remplace le stock théorique (ajustements appliqués),
+     * puis la période passe en CLOTURE. Action réalisée par l'utilisateur
+     * qui fait l'inventaire (permission config:inventaire:update).
+     */
+    public function validerEtCloturer($periodeId)
+    {
+        try {
+            if (!Auth::check()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Non authentifié'
+                ], 401);
+            }
+
+            // La validation/clôture est réalisée par l'utilisateur qui fait l'inventaire,
+            // pas par l'administrateur / Super ADMIN.
+            if (Auth::user()->hasRole('ADMIN')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'La validation et la clôture de l\'inventaire doivent être effectuées par l\'utilisateur en charge de l\'inventaire, pas par l\'administrateur'
+                ], 403);
+            }
+
+            if (!Auth::user()->hasPermission('config:inventaire:update')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Permission non accordée : config:inventaire:update'
+                ], 403);
+            }
+
+            $periode = PeriodeInventaire::findOrFail($periodeId);
+
+            if ($periode->statut === 'CLOTURE') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Cette période est déjà clôturée'
+                ], 422);
+            }
+
+            if ($periode->statut !== 'EN_COURS') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Seule une période en cours peut être validée et clôturée'
+                ], 422);
+            }
+
+            $nombreInventaires = Inventaire::where('id_periode_inventaire', $periode->id)->count();
+            if ($nombreInventaires === 0) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Aucun inventaire saisi pour cette période'
+                ], 422);
+            }
+
+            $resultat = DB::transaction(function () use ($periode) {
+                $dejaApplique = MouvementStock::where('id_periode_inventaire', $periode->id)
+                    ->whereIn('id_type_mouvement', [3, 4])
+                    ->exists();
+
+                $res = $dejaApplique
+                    ? ['produits_ajustes' => 0, 'total_ajoute' => 0, 'total_retire' => 0]
+                    : $this->appliquerAjustementsPeriode($periode);
+
+                $periode->statut = 'CLOTURE';
+                $periode->save();
+
+                return $res;
+            });
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'periode' => $periode->libelle,
+                    'statut' => 'CLOTURE',
+                    'produits_ajustes' => $resultat['produits_ajustes'],
+                    'total_ajoute' => $resultat['total_ajoute'],
+                    'total_retire' => $resultat['total_retire'],
+                    'stock_mis_a_jour' => true,
+                ],
+                'message' => 'Inventaire validé, stock mis à jour et période clôturée avec succès'
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la validation et clôture de l\'inventaire',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
      * Résumé de l'inventaire par période
      */
     public function resume($periodeId)
     {
         try {
+            if (!$this->estAdmin()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Accès réservé à l\'administrateur'
+                ], 403);
+            }
+
             $periode = PeriodeInventaire::with(['magasin', 'inventaires.produit'])
                 ->findOrFail($periodeId);
 
@@ -678,7 +983,9 @@ class InventaireController extends Controller
             $sansEcart = 0;
 
             foreach ($inventaires as $inventaire) {
-                $theoriqueActuel = $this->getStockTheoriqueActuel((int) $inventaire->id_produit, (int) $inventaire->id_magasin);
+                $theoriqueActuel = $periode->statut === 'CLOTURE'
+                    ? (int) $inventaire->stock_theorique
+                    : $this->getStockTheoriqueActuel((int) $inventaire->id_produit, (int) $inventaire->id_magasin);
                 $physique = (int) $inventaire->stock_physique_compte;
                 $ecart = $physique - $theoriqueActuel;
 
@@ -704,6 +1011,12 @@ class InventaireController extends Controller
                         'statut' => $periode->statut,
                         'magasin' => $periode->magasin->nom,
                     ],
+                    'total_theorique' => $totalTheorique,
+                    'total_physique' => $totalPhysique,
+                    'total_ecart' => $totalEcart,
+                    'ecarts_positifs' => $ecartsPositifs,
+                    'ecarts_negatifs' => $ecartsNegatifs,
+                    'sans_ecart' => $sansEcart,
                     'total' => [
                         'stock_theorique' => $totalTheorique,
                         'stock_physique' => $totalPhysique,

@@ -22,9 +22,7 @@ import { cn } from '../../lib/utils';
 import { DataTablePagination } from '../../components/ui/DataTablePagination';
 
 function formatNumber(v: number): string {
-  let s = (v ?? 0).toFixed(3);
-  if (s.endsWith('0')) s = s.slice(0, -1);
-  return s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return (Number(v) || 0).toFixed(3).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
 function formatMoney(v: number, devise?: string): string {
@@ -112,7 +110,7 @@ export function RapportSortie() {
     { key: 'article', label: 'Article', width: '20%', render: (r) => r.article },
     { key: 'unite', label: 'Unit', width: '5%', render: (r) => r.unite },
     { key: 'prix', label: 'Prix unit', width: '10%', align: 'right', render: (r) => formatMoney(Number(r.prix_unitaire), deviseCode) },
-    { key: 'qte', label: 'Qté', width: '7%', align: 'right', render: (r) => r.quantite },
+    { key: 'qte', label: 'Qté', width: '7%', align: 'right', render: (r) => formatNumber(Number(r.quantite)) },
     { key: 'valeur', label: devise === 'CDF' ? 'Valeur (CDF)' : 'Valeur', width: '12%', align: 'right', render: (r) => r.valeur },
     { key: 'client', label: 'Client', width: '12%', render: (r) => r.client },
     { key: 'departement', label: 'Département', width: '10%', render: (r) => r.departement },
@@ -126,7 +124,7 @@ export function RapportSortie() {
     categorie: l.categorie ?? '',
     unite: l.unite,
     prix_unitaire: String(devise === 'CDF' && tauxCdf != null ? (Number(l.prix_unitaire) * tauxCdf).toFixed(3) : l.prix_unitaire),
-    quantite: String(l.quantite),
+    quantite: formatNumber(Number(l.quantite)),
     valeur: devise === 'CDF' && tauxCdf != null ? formatMoney(Number(l.valeur) * tauxCdf, 'CDF') : formatMoney(Number(l.valeur), '$'),
     client: l.client || '—',
     departement: l.departement || '—',
@@ -356,7 +354,7 @@ export function RapportSortie() {
                         <TableCell className="font-medium text-gray-900">{l.article}</TableCell>
                         <TableCell className="text-sm text-gray-600">{l.unite}</TableCell>
                         <TableCell className="text-right font-mono text-sm text-gray-700">{devise === 'CDF' && tauxCdf != null ? formatMoney(l.prix_unitaire * tauxCdf, 'CDF') : formatMoney(l.prix_unitaire, '$')}</TableCell>
-                        <TableCell className="text-right font-mono text-sm text-gray-700">{l.quantite}</TableCell>
+                        <TableCell className="text-right font-mono text-sm text-gray-700">{formatNumber(l.quantite)}</TableCell>
                         <TableCell className={cn('text-right font-mono text-sm font-semibold', rejete ? 'text-gray-500 line-through' : 'text-gray-900')}>{devise === 'CDF' && tauxCdf != null ? formatMoney(l.valeur * tauxCdf, 'CDF') : formatMoney(l.valeur, '$')}</TableCell>
                         <TableCell className="text-sm text-gray-600">{l.client || '—'}</TableCell>
                         <TableCell className="text-sm text-gray-600">{l.departement || '—'}</TableCell>

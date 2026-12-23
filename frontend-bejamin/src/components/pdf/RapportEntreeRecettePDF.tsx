@@ -1,7 +1,7 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import type { EntreeRecette } from '../../types/fiche-technique';
-import { formatCurrency } from '../../lib/format';
+import { formatCurrency, formatNumber } from '../../lib/format';
 
 const styles = StyleSheet.create({
   page: { padding: 35, fontSize: 9, fontFamily: 'Helvetica' },
@@ -64,11 +64,11 @@ export function RapportEntreeRecettePDF({ recettes, devise = 'USD', tauxCdf = nu
             <Text style={styles.statLabel}>Entrées</Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={styles.statValue}>{totalPortions}</Text>
+            <Text style={styles.statValue}>{formatNumber(totalPortions)}</Text>
             <Text style={styles.statLabel}>Portions</Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={styles.statValue}>{totalPassages}</Text>
+            <Text style={styles.statValue}>{formatNumber(totalPassages)}</Text>
             <Text style={styles.statLabel}>Passages</Text>
           </View>
           <View style={styles.statBox}>
@@ -93,7 +93,7 @@ export function RapportEntreeRecettePDF({ recettes, devise = 'USD', tauxCdf = nu
               <Text style={[styles.tableCell, styles.colDate]}>{formatDate(r.date_production)}</Text>
               <Text style={[styles.tableCell, styles.colClient]}>{r.partenaire?.nom || '-'}</Text>
               <Text style={[styles.tableCell, styles.colRecette]}>{r.fiche_technique?.nom || '-'}</Text>
-              <Text style={[styles.tableCellRight, styles.colPassages]}>{r.nombre_portions ?? 0}</Text>
+              <Text style={[styles.tableCellRight, styles.colPassages]}>{formatNumber(r.nombre_portions ?? 0)}</Text>
               <Text style={[styles.tableCellRight, styles.colCout]}>{formatCurrency(cout((Number(r.fiche_technique?.cout_unitaire) || 0) * (Number(r.nombre_portions) || 0)), deviseSymbole)}</Text>
             </View>
           ))}
@@ -106,11 +106,11 @@ export function RapportEntreeRecettePDF({ recettes, devise = 'USD', tauxCdf = nu
           </View>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Total portions:</Text>
-            <Text style={styles.totalValue}>{totalPortions}</Text>
+            <Text style={styles.totalValue}>{formatNumber(totalPortions)}</Text>
           </View>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Total passages:</Text>
-            <Text style={styles.totalValue}>{totalPassages}</Text>
+            <Text style={styles.totalValue}>{formatNumber(totalPassages)}</Text>
           </View>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Coût total:</Text>

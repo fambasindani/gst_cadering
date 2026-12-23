@@ -1,7 +1,7 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import type { EntreeRecette } from '../../types/fiche-technique';
-import { formatCurrency } from '../../lib/format';
+import { formatCurrency, formatNumber } from '../../lib/format';
 
 const styles = StyleSheet.create({
   page: { padding: 35, fontSize: 9, fontFamily: 'Helvetica' },
@@ -57,7 +57,7 @@ export function EntreeRecettePDF({ recette }: { recette: EntreeRecette }) {
           </View>
           <View style={styles.infoBox}>
             <Text style={styles.infoText}>Client: {recette.partenaire?.nom || '-'}</Text>
-            <Text style={styles.infoText}>Portions (passagers): {nombrePortions}</Text>
+            <Text style={styles.infoText}>Portions (passagers): {formatNumber(nombrePortions)}</Text>
           </View>
         </View>
 
@@ -68,11 +68,11 @@ export function EntreeRecettePDF({ recette }: { recette: EntreeRecette }) {
           </View>
           <View style={styles.summaryCard}>
             <Text style={styles.summaryCardTitle}>Portions</Text>
-            <Text style={styles.summaryCardValue}>{nombrePortions}</Text>
+            <Text style={styles.summaryCardValue}>{formatNumber(nombrePortions)}</Text>
           </View>
           <View style={styles.summaryCard}>
             <Text style={styles.summaryCardTitle}>Passages</Text>
-            <Text style={styles.summaryCardValue}>{nombrePassages}</Text>
+            <Text style={styles.summaryCardValue}>{formatNumber(nombrePassages)}</Text>
           </View>
           <View style={styles.summaryCard}>
             <Text style={styles.summaryCardTitle}>Coût total</Text>
@@ -84,8 +84,8 @@ export function EntreeRecettePDF({ recette }: { recette: EntreeRecette }) {
           <Text style={styles.sectionTitle}>Informations</Text>
           <View style={styles.row}><Text style={styles.label}>Client:</Text><Text style={styles.value}>{recette.partenaire?.nom || '-'}</Text></View>
           <View style={styles.row}><Text style={styles.label}>Fiche recette:</Text><Text style={styles.value}>{fiche?.code ? `[${fiche.code}] ` : ''}{fiche?.nom || '-'}</Text></View>
-          <View style={styles.row}><Text style={styles.label}>Nombre de portions:</Text><Text style={styles.value}>{nombrePortions}</Text></View>
-          <View style={styles.row}><Text style={styles.label}>Nombre de passages:</Text><Text style={styles.value}>{nombrePassages}</Text></View>
+          <View style={styles.row}><Text style={styles.label}>Nombre de portions:</Text><Text style={styles.value}>{formatNumber(nombrePortions)}</Text></View>
+          <View style={styles.row}><Text style={styles.label}>Nombre de passages:</Text><Text style={styles.value}>{formatNumber(nombrePassages)}</Text></View>
           <View style={styles.row}><Text style={styles.label}>Date production:</Text><Text style={styles.value}>{dateFormatee}</Text></View>
           {recette.commentaire ? (
             <View style={styles.row}><Text style={styles.label}>Commentaire:</Text><Text style={styles.value}>{recette.commentaire}</Text></View>
@@ -98,7 +98,7 @@ export function EntreeRecettePDF({ recette }: { recette: EntreeRecette }) {
             <Text style={styles.totalValue}>{formatCurrency(coutUnitaire)}</Text>
           </View>
           <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Coût total ({nombrePortions} portions):</Text>
+            <Text style={styles.totalLabel}>Coût total ({formatNumber(nombrePortions)} portions):</Text>
             <Text style={styles.totalValue}>{formatCurrency(coutTotalPortions)}</Text>
           </View>
         </View>

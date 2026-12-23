@@ -1,7 +1,7 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import type { BonCommande } from '../../types/bon-commande';
-import { formatCurrency } from '../../lib/format';
+import { formatCurrency, formatNumber } from '../../lib/format';
 
 function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return '-';
@@ -158,7 +158,7 @@ export function BonCommandePDF({ bon }: Props) {
                     <Text style={styles.produitNom}>{l.produit?.nom || '-'}</Text>
                     <Text style={styles.produitCode}>{l.produit?.code_article || ''}</Text>
                   </View>
-                  <Text style={[styles.tableCellRight, styles.colQte]}>{l.quantite_commandee}</Text>
+                  <Text style={[styles.tableCellRight, styles.colQte]}>{formatNumber(l.quantite_commandee)}</Text>
                   <Text style={[styles.tableCellRight, styles.colRecu]}>{recu || '-'}</Text>
                   <Text style={[styles.tableCellRight, styles.colPrix]}>{formatCurrency(Number(l.prix_unitaire_ht) || 0)}</Text>
                   <Text style={[styles.tableCellRight, styles.colPrixRecu]}>
@@ -190,7 +190,7 @@ export function BonCommandePDF({ bon }: Props) {
                 <View key={`${r.reference}-${r.numero_lot}-${i}`} style={[styles.tableRow, i % 2 === 1 ? styles.tableRowAlt : {}]}>
                   <Text style={[styles.tableCell, styles.repRef]}>{r.reference}</Text>
                   <Text style={[styles.tableCell, styles.repProduit]}>{r.produit} ({r.numero_lot})</Text>
-                  <Text style={[styles.tableCellRight, styles.repQte]}>{r.quantite}</Text>
+                  <Text style={[styles.tableCellRight, styles.repQte]}>{formatNumber(r.quantite)}</Text>
                   <Text style={[styles.tableCellRight, styles.repMontant]}>{formatCurrency(r.montant, deviseCode)}</Text>
                   <Text style={[
                     styles.tableCell,

@@ -1,5 +1,6 @@
 import { Image, Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
+import { formatNumber } from '../../lib/format';
 import type { AtelierTracabilite } from '../../types/atelier';
 
 const styles = StyleSheet.create({
@@ -75,15 +76,15 @@ export function AtelierPdfDocument({ data, type }: Props) {
               <Text style={[styles.tableCol, { width: '8%' }]}>{row.utilisateur?.full_name || ''}</Text>
               <Text style={[styles.tableCol, { width: '7%' }]}>{row.code_prestation || ''}</Text>
               <Text style={[styles.tableCol, { width: '8%' }]}>{row.partenaire?.nom || ''}</Text>
-              <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{row.quantite || ''}</Text>
+              <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{row.quantite != null ? formatNumber(row.quantite) : ''}</Text>
               <Text style={[styles.tableCol, { width: '12%' }]}>{row.produits_utilises || ''}</Text>
               <Text style={[styles.tableCol, { width: '7%' }]}>{row.lot?.numero_lot || ''}</Text>
               <Text style={[styles.tableCol, { width: '8%' }]}>{row.code_couleur_produit_dlc || ''}</Text>
               <Text style={[styles.tableCol, { width: '7%' }]}>{row.cycle_classe || ''}</Text>
               <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{formatTime(row.heure_debut)}</Text>
-              <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{row.temperature_surface_debut != null ? String(row.temperature_surface_debut) : ''}</Text>
+              <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{row.temperature_surface_debut != null ? formatNumber(row.temperature_surface_debut) : ''}</Text>
               <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{formatTime(row.heure_fin)}</Text>
-              <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{row.temperature_surface_fin != null ? String(row.temperature_surface_fin) : ''}</Text>
+              <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{row.temperature_surface_fin != null ? formatNumber(row.temperature_surface_fin) : ''}</Text>
               <Text style={[styles.tableCol, { width: '18%' }]}>{row.action_corrective || ''}</Text>
             </View>
           ))}

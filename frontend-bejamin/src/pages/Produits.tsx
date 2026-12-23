@@ -13,21 +13,32 @@ import {
 import { ConfirmModal } from '../components/ui/confirm-modal';
 import { useToast } from '../hooks/useToast';
 import { produitService } from '../services/produit';
+import { useAuthStore } from '../store/authStore';
 import type { Produit } from '../types/produit';
 import {
-  Plus, Search, Pencil, Trash2, Eye, RefreshCw, Package, CheckCircle, XCircle,
+  Plus, Search, Pencil, Trash2, Eye, RefreshCw, Package, CheckCircle, XCircle, ShieldCheck,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
+
+const validationConfig: Record<string, { label: string; color: string }> = {
+  'EN ATTENTE': { label: 'En attente', color: 'bg-amber-100 text-amber-800' },
+  'VALIDÉ': { label: 'Validé', color: 'bg-emerald-100 text-emerald-800' },
+  'REJETÉ': { label: 'Rejeté', color: 'bg-red-100 text-red-800' },
+};
 
 export function Produits() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const authUser = useAuthStore(s => s.user);
+  // La validation nécessite explicitement la permission config:produits:validate
+  const canValidate = authUser?.permissions?.includes('config:produits:validate') ?? false;
 
   const [data, setData] = useState<Produit[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [categorieFilter, setCategorieFilter] = useState('_all');
+  const [categorieFilter, setCategorieFilter] = useState('all');
+  const [statutFilter, setStatutFilter] = useState('all');
   const [categories, setCategories] = useState<{ id: number; nom: string }[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -36,6 +47,8 @@ export function Produits() {
 
   const [deleteTarget, setDeleteTarget] = useState<Produit | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [validateTarget, setValidateTarget] = useState<Produit | null>(null);
+  const [actionLoading, setActionLoading] = useState(false);
 
   const handlePageSizeChange = (size: number) => { setPageSize(size); setCurrentPage(1); };
 
@@ -47,9 +60,10 @@ export function Produits() {
         page: String(currentPage),
         sort_by: 'id',
         sort_order: 'desc',
+        statut_validation: statutFilter,
       };
       if (searchTerm) params.search = searchTerm;
-      if (categorieFilter && categorieFilter !== '_all') params.categorie_id = categorieFilter;
+      if (categorieFilter && categorieFilter !== 'all') params.categorie_id = categorieFilter;
 
       const res = await produitService.list(params);
       if (res.success) {
@@ -62,7 +76,7 @@ export function Produits() {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, searchTerm, categorieFilter]);
+  }, [currentPage, searchTerm, categorieFilter, pageSize, statutFilter]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -88,6 +102,22 @@ export function Produits() {
     }
   };
 
+  const handleConfirmValidate = async () => {
+    if (!validateTarget) return;
+    setActionLoading(true);
+    try {
+      await produitService.valider(validateTarget.id);
+      toast('Produit validé avec succès', 'success');
+      setValidateTarget(null);
+      fetchData();
+    } catch (err: unknown) {
+      const error = err as { message?: string };
+      toast(error.message || 'Erreur lors de la validation', 'error');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -98,7 +128,7 @@ export function Produits() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => { setSearchInput(''); setSearchTerm(''); setCategorieFilter('_all'); setCurrentPage(1); }} className="border-gray-300 text-gray-700 hover:bg-gray-50" title="Actualiser">
+          <Button variant="outline" onClick={() => { setSearchInput(''); setSearchTerm(''); setCategorieFilter('all'); setStatutFilter('all'); setCurrentPage(1); }} className="border-gray-300 text-gray-700 hover:bg-gray-50" title="Actualiser">
             <RefreshCw className={cn('h-4 w-4 mr-2', loading && 'animate-spin')} />
             Actualiser
           </Button>
@@ -127,19 +157,35 @@ export function Produits() {
             Rechercher
           </button>
         </div>
-        <div className="flex items-center gap-3 w-full sm:w-auto">
-          <Package className="w-4 h-4 text-gray-400" />
-          <Select value={categorieFilter} onValueChange={(v) => { setCategorieFilter(v); setCurrentPage(1); }}>
-            <SelectTrigger className="w-48 h-9 bg-white border-gray-200">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="_all">Toutes les catégories</SelectItem>
-              {categories.map((c) => (
-                <SelectItem key={c.id} value={String(c.id)}>{c.nom}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+          <div className="flex items-center gap-2">
+            <Package className="w-4 h-4 text-gray-400" />
+            <Select value={categorieFilter} onValueChange={(v) => { setCategorieFilter(v); setCurrentPage(1); }}>
+              <SelectTrigger className="w-44 h-9 bg-white border-gray-200">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toutes les catégories</SelectItem>
+                {categories.map((c) => (
+                  <SelectItem key={c.id} value={String(c.id)}>{c.nom}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-gray-400" />
+            <Select value={statutFilter} onValueChange={(v) => { setStatutFilter(v); setCurrentPage(1); }}>
+              <SelectTrigger className="w-40 h-9 bg-white border-gray-200">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toutes validations</SelectItem>
+                <SelectItem value="EN ATTENTE">En attente</SelectItem>
+                <SelectItem value="VALIDÉ">Validés</SelectItem>
+                <SelectItem value="REJETÉ">Rejetés</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
 
@@ -158,6 +204,7 @@ export function Produits() {
                     <TableHead className="hidden md:table-cell font-semibold text-gray-600">Catégorie</TableHead>
                     <TableHead className="hidden lg:table-cell font-semibold text-gray-600">Unité</TableHead>
                     <TableHead className="text-center font-semibold text-gray-600">Statut</TableHead>
+                    <TableHead className="text-center font-semibold text-gray-600">Validation</TableHead>
                     <TableHead className="text-center font-semibold text-gray-600">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -169,6 +216,7 @@ export function Produits() {
                       <TableCell className="hidden md:table-cell"><div className="h-5 w-24 bg-gray-200 rounded" /></TableCell>
                       <TableCell className="hidden lg:table-cell"><div className="h-5 w-16 bg-gray-200 rounded" /></TableCell>
                       <TableCell className="text-center"><div className="h-6 w-16 bg-gray-200 rounded-full mx-auto" /></TableCell>
+                      <TableCell className="text-center"><div className="h-6 w-20 bg-gray-200 rounded-full mx-auto" /></TableCell>
                       <TableCell><div className="h-8 w-24 bg-gray-200 rounded mx-auto" /></TableCell>
                     </TableRow>
                   ))}
@@ -211,7 +259,27 @@ export function Produits() {
                           </span>
                         </TableCell>
                         <TableCell className="text-center">
+                          {(() => {
+                            const statut = p.statut_validation || 'VALIDÉ';
+                            const cfg = validationConfig[statut] ?? { label: statut, color: 'bg-gray-100 text-gray-600' };
+                            return (
+                              <span className={cn(
+                                'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium',
+                                cfg.color,
+                              )}>
+                                {cfg.label}
+                              </span>
+                            );
+                          })()}
+                        </TableCell>
+                        <TableCell className="text-center">
                           <div className="flex items-center justify-center gap-1">
+                            {p.statut_validation === 'EN ATTENTE' && canValidate && (
+                              <Button variant="ghost" size="sm" onClick={() => setValidateTarget(p)}
+                                className="h-8 w-8 p-0 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg" title="Valider">
+                                <ShieldCheck className="w-4 h-4" />
+                              </Button>
+                            )}
                             <Button variant="ghost" size="sm" onClick={() => navigate(`/produits/${p.id}`)}
                               className="h-8 w-8 p-0 text-gray-600 hover:text-gray-700 hover:bg-gray-100 rounded-lg" title="Détails">
                               <Eye className="w-4 h-4" />
@@ -247,6 +315,17 @@ export function Produits() {
         confirmLabel="Supprimer"
         variant="danger"
         loading={deleting}
+      />
+
+      <ConfirmModal
+        isOpen={!!validateTarget}
+        onClose={() => setValidateTarget(null)}
+        onConfirm={handleConfirmValidate}
+        title="Valider le produit"
+        message={`Confirmer la validation du produit "${validateTarget?.nom}" ? Il pourra être utilisé dans les bons, sorties et recettes.`}
+        confirmLabel="Valider"
+        variant="warning"
+        loading={actionLoading}
       />
     </div>
   );

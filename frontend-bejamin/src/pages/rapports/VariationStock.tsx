@@ -11,9 +11,7 @@ import { RefreshCw, Download, Calendar, Calculator, Users, Percent } from 'lucid
 import { cn } from '../../lib/utils';
 
 function formatNumber(v: number): string {
-  let s = (v ?? 0).toFixed(3);
-  if (s.endsWith('0')) s = s.slice(0, -1);
-  return s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return (Number(v) || 0).toFixed(3).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
 function formatDateFr(iso: string): string {
@@ -353,7 +351,7 @@ export function VariationStock() {
               </div>
               <div className="rounded-lg border border-royal-200 bg-royal-50 p-4">
                 <p className="text-xs font-semibold text-royal-700 uppercase">Ratio (CA / Conso)</p>
-                <p className="mt-1 font-bold font-mono text-royal-700">{ratioResult.conso > 0 ? ratioResult.ratio.toFixed(2) : '—'}</p>
+                <p className="mt-1 font-bold font-mono text-royal-700">{ratioResult.conso > 0 ? formatNumber(ratioResult.ratio) : '-'}</p>
               </div>
             </div>
           )}

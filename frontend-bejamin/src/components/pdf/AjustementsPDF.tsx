@@ -1,5 +1,6 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
+import { formatNumber } from '../../lib/format';
 import type { PeriodeInventaire, Ajustement } from '../../types/validation';
 
 function formatDate(dateStr: string | null | undefined): string {
@@ -48,8 +49,7 @@ const styles = StyleSheet.create({
 });
 
 function ecartLabel(val: number): string {
-  if (val > 0) return `+${val}`;
-  return String(val);
+  return `${val > 0 ? '+' : ''}${formatNumber(val)}`;
 }
 
 interface Props {
@@ -105,8 +105,8 @@ export function AjustementsPDF({ periode, data, totalEcart }: Props) {
           {data.map((aj, i) => (
             <View key={i} style={[styles.tr, i % 2 === 1 ? styles.trAlt : {}]}>
               <Text style={[styles.td, styles.tdProduit]}>{aj.produit}</Text>
-              <Text style={[styles.tdRight, styles.tdTheorique]}>{aj.stock_theorique}</Text>
-              <Text style={[styles.tdRight, styles.tdPhysique]}>{aj.stock_physique}</Text>
+              <Text style={[styles.tdRight, styles.tdTheorique]}>{formatNumber(aj.stock_theorique)}</Text>
+              <Text style={[styles.tdRight, styles.tdPhysique]}>{formatNumber(aj.stock_physique)}</Text>
               <Text style={[styles.tdRight, styles.tdEcart]}>{ecartLabel(aj.ecart)}</Text>
             </View>
           ))}

@@ -129,7 +129,14 @@ class MouvementStockController extends Controller
             ]);
 
             // Récupérer le lot
-            $lot = Lot::findOrFail($validated['id_lot']);
+            $lot = Lot::with('produit')->findOrFail($validated['id_lot']);
+
+            // Le produit lié au lot doit être validé avant toute utilisation en stock
+            if (!$lot->produit || $lot->produit->statut_validation !== 'VALIDÉ') {
+                throw ValidationException::withMessages([
+                    'id_lot' => 'Le produit lié à ce lot doit être validé avant utilisation.',
+                ]);
+            }
             
             // Récupérer le type de mouvement
             $typeMouvement = TypeMouvement::findOrFail($validated['id_type_mouvement']);
@@ -255,6 +262,16 @@ public function show($id)
                 'reference_document' => 'nullable|string|max:100',
                 'commentaire' => 'nullable|string',
             ]);
+
+            // Si le lot change, vérifier que son produit est validé
+            if (!empty($validated['id_lot'])) {
+                $lotCible = Lot::with('produit')->find($validated['id_lot']);
+                if ($lotCible && (!$lotCible->produit || $lotCible->produit->statut_validation !== 'VALIDÉ')) {
+                    throw ValidationException::withMessages([
+                        'id_lot' => 'Le produit lié à ce lot doit être validé avant utilisation.',
+                    ]);
+                }
+            }
 
             // Si le mouvement est déjà validé (modification ADMIN), rééquilibrer le stock
             if ($mouvement->statut_validation === 'VALIDÉ') {

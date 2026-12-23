@@ -18,6 +18,7 @@ import { RapportFicheTechniqueView } from '../components/rapport/RapportFicheTec
 import type { FicheTechniqueMenu, RapportFicheTechniqueData, EntreeFicheTechnique } from '../types/fiche-technique-menu';
 import { Search, RefreshCw, FileBarChart, Eye, Trash2, Download, Loader2, Save, Users, CalendarDays, Building2, ArrowLeft } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { formatNumber } from '../lib/format';
 
 const formatDate = (d: string) =>
   d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-';
@@ -329,7 +330,7 @@ export function RapportFicheTechnique() {
                         <td className="px-4 py-3 text-gray-600">{formatDate(r.date_rapport)}</td>
                         <td className="px-4 py-3 font-medium text-gray-900">{r.menu?.nom || '-'}</td>
                         <td className="px-4 py-3 text-gray-700">{r.partenaire?.nom || '-'}</td>
-                        <td className="px-4 py-3 text-right font-mono text-gray-700">{r.nombre_passagers}</td>
+                        <td className="px-4 py-3 text-right font-mono text-gray-700">{formatNumber(r.nombre_passagers)}</td>
                         <td>
                           <div className="flex items-center justify-center gap-1">
                             <button

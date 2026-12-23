@@ -22,7 +22,7 @@ import {
   MessageSquare, Package, ArrowUp, ShoppingCart, RefreshCw,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatNumber } from '../lib/format';
 
 interface SelectOption { id: number; nom: string }
 
@@ -389,7 +389,7 @@ export function SortieForm() {
                           <TableRow key={l.key} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}>
                             <TableCell className="min-w-[260px]">
                               <SearchableSelect
-                                options={lots.map(x => ({ id: x.id, nom: `${x.numero_lot} - ${x.produit?.nom || 'Produit'}`, sousTitre: `dispo: ${x.quantite_disponible}` }))}
+                                options={lots.map(x => ({ id: x.id, nom: `${x.numero_lot} - ${x.produit?.nom || 'Produit'}`, sousTitre: `dispo: ${formatNumber(x.quantite_disponible)}` }))}
                                 value={l.id_lot}
                                 onValueChange={(v) => updateLigne(l.key, 'id_lot', v)}
                                 placeholder="Sélectionner un lot"
@@ -398,7 +398,7 @@ export function SortieForm() {
                               />
                               {lot && (
                                 <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-500">
-                                  <span>Dispo: <span className="font-medium text-gray-700">{lot.quantite_disponible}</span></span>
+                                  <span>Dispo: <span className="font-medium text-gray-700">{formatNumber(lot.quantite_disponible)}</span></span>
                                   <span>Péremption: <span className={cn('font-medium', lot.date_peremption && new Date(lot.date_peremption) < new Date() ? 'text-red-600' : 'text-gray-700')}>
                                     {lot.date_peremption ? new Date(lot.date_peremption).toLocaleDateString('fr-FR') : '-'}
                                   </span></span>
@@ -461,7 +461,7 @@ export function SortieForm() {
                 </div>
                 <div>
                   <div className="text-sm text-gray-500">Quantité totale</div>
-                  <div className="text-2xl font-bold text-gray-900 font-mono">{totalQte}</div>
+                  <div className="text-2xl font-bold text-gray-900 font-mono">{formatNumber(totalQte)}</div>
                 </div>
                 <div>
                   <div className="text-sm text-gray-500">Total prix</div>

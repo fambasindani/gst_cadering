@@ -10,6 +10,7 @@ import { useIsAdmin } from '../hooks/useIsAdmin';
 import type { Retour } from '../types/retour';
 import { ArrowLeft, RotateCcw, Building2, MapPin, Shield, User, Calendar, Tag, MessageSquare, Package, CheckCircle, Edit3 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { formatNumber } from '../lib/format';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 
@@ -192,7 +193,7 @@ export function RetourDetail() {
                     <TableRow key={l.id || idx} className={cn(idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/50')}>
                       <TableCell className="text-sm text-gray-900">{l.lot?.produit?.nom || '-'}</TableCell>
                       <TableCell className="text-sm text-gray-600 font-mono">{l.lot?.numero_lot || '-'}</TableCell>
-                      <TableCell className="text-right text-sm font-mono text-gray-900">{l.quantite_retournee}</TableCell>
+                      <TableCell className="text-right text-sm font-mono text-gray-900">{formatNumber(l.quantite_retournee)}</TableCell>
                       <TableCell className="text-sm text-gray-600">{l.motif || '-'}</TableCell>
                     </TableRow>
                   ))}

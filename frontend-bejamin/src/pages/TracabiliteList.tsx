@@ -18,6 +18,7 @@ import type { Tracabilite } from '../types/tracabilite';
 import type { Utilisateur } from '../types/auth';
 import { Search, RefreshCw, Eye, Edit3, Trash2, Plus, Package, Filter, Printer, Download } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { formatNumber } from '../lib/format';
 
 export function TracabiliteList() {
   const navigate = useNavigate();
@@ -322,7 +323,7 @@ export function TracabiliteList() {
                         <TableCell>{item.departement?.nom || '-'}</TableCell>
                         <TableCell>{item.partenaire?.nom || '-'}</TableCell>
                         <TableCell className="text-center font-mono font-medium">
-                          {item.quantite}
+                          {formatNumber(item.quantite)}
                         </TableCell>
                         <TableCell className="text-sm text-gray-600">
                           {item.date_tracabilite ? new Date(item.date_tracabilite).toLocaleDateString('fr-FR') : '-'}

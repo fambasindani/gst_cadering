@@ -1,5 +1,6 @@
 import { Image, Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
+import { formatNumber } from '../../lib/format';
 import type { ControleLivraison } from '../../types/controle-livraison';
 
 const styles = StyleSheet.create({
@@ -128,8 +129,8 @@ export function ControleLivraisonPdfDocument({ data }: Props) {
               <Text style={[styles.tableCol, styles.colPlatProduit]}>{row.lot?.produit?.nom || ''}</Text>
               <Text style={[styles.tableCol, styles.colCodeCouleur]}>{row.code_couleur || ''}</Text>
               <Text style={[styles.tableCol, styles.colNumeroLot]}>{row.lot?.numero_lot || ''}</Text>
-              <Text style={[styles.tableCol, styles.colFinalHolding, styles.textCenter]}>{row.final_holding_temperature != null ? String(row.final_holding_temperature) : ''}</Text>
-              <Text style={[styles.tableCol, styles.colReceptionClient, styles.textCenter]}>{row.reception_client_temperature != null ? String(row.reception_client_temperature) : ''}</Text>
+              <Text style={[styles.tableCol, styles.colFinalHolding, styles.textCenter]}>{row.final_holding_temperature != null ? formatNumber(row.final_holding_temperature) : ''}</Text>
+              <Text style={[styles.tableCol, styles.colReceptionClient, styles.textCenter]}>{row.reception_client_temperature != null ? formatNumber(row.reception_client_temperature) : ''}</Text>
               <Text style={[styles.tableCol, styles.colCommentaires]}>{row.commentaires || ''}</Text>
             </View>
           ))}

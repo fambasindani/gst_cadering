@@ -16,7 +16,7 @@ import {
   Search, RefreshCw, Plus, FileText, Pencil, Trash2, Copy, Eye,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatNumber } from '../lib/format';
 
 export function FicheTechniqueList() {
   const navigate = useNavigate();
@@ -214,8 +214,8 @@ export function FicheTechniqueList() {
                       <TableRow key={f.id} className={cn('hover:bg-royal-50/50 transition-colors', i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50')}>
                         <TableCell className="font-mono text-sm font-medium text-royal-700">{f.code}</TableCell>
                         <TableCell className="font-medium text-gray-900">{f.nom}</TableCell>
-                        <TableCell className="text-right font-mono text-sm text-gray-600">{f.rendement}</TableCell>
-                        <TableCell className="text-right font-mono text-sm text-gray-600">{Number(f.poids_portion) || 0} {f.unite_poids_portion || 'gm'}</TableCell>
+                        <TableCell className="text-right font-mono text-sm text-gray-600">{formatNumber(f.rendement)}</TableCell>
+                        <TableCell className="text-right font-mono text-sm text-gray-600">{formatNumber(Number(f.poids_portion) || 0)} {f.unite_poids_portion || 'gm'}</TableCell>
                         <TableCell className="text-right font-mono text-sm font-medium text-gray-900">{formatCurrency(f.cout_unitaire)}</TableCell>
                         <TableCell className="text-right font-mono text-sm text-gray-600">{formatCurrency(f.prix_kg)}</TableCell>
                         <TableCell className="text-center">

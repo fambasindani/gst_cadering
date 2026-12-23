@@ -12,6 +12,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '../components/ui/select';
 import { SlidePanel } from '../components/ui/SlidePanel';
+import { Modal } from '../components/ui/modal';
 import { ConfirmModal } from '../components/ui/confirm-modal';
 import { produitService } from '../services/produit';
 import { useToast } from '../hooks/useToast';
@@ -21,10 +22,10 @@ import type { HistoriquePrix } from '../types/produit';
 import {
   ArrowLeft, Pencil, Package, DollarSign, Building2, AlertCircle,
   CheckCircle, XCircle, Scale, Hash, Barcode, Tag, FileText,
-  Warehouse, TrendingUp, Calendar, Plus, Loader2, Trash2,
+  Warehouse, TrendingUp, Calendar, Plus, Loader2, Trash2, Eye,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatNumber } from '../lib/format';
 
 export function ProduitDetails() {
   const { id } = useParams<{ id: string }>();
@@ -38,6 +39,7 @@ export function ProduitDetails() {
   const [prixPanelOpen, setPrixPanelOpen] = useState(false);
   const [editingPrix, setEditingPrix] = useState<HistoriquePrix | null>(null);
   const [deletePrixTarget, setDeletePrixTarget] = useState<HistoriquePrix | null>(null);
+  const [detailPrix, setDetailPrix] = useState<HistoriquePrix | null>(null);
   const [devises, setDevises] = useState<Array<{ id: number; code: string; nom: string; symbole: string }>>([]);
 
   const fetchData = useCallback(async () => {
@@ -235,6 +237,23 @@ export function ProduitDetails() {
               >
                 {produit.actif ? 'Actif' : 'Inactif'}
               </Badge>
+              <Badge
+                variant="secondary"
+                className={cn(
+                  'text-xs font-medium',
+                  (produit.statut_validation || 'VALIDÉ') === 'VALIDÉ'
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : (produit.statut_validation || 'VALIDÉ') === 'REJETÉ'
+                      ? 'bg-red-100 text-red-800 border-red-200'
+                      : 'bg-amber-100 text-amber-800 border-amber-200',
+                )}
+              >
+                {(produit.statut_validation || 'VALIDÉ') === 'VALIDÉ'
+                  ? 'Validé'
+                  : (produit.statut_validation || 'VALIDÉ') === 'REJETÉ'
+                    ? 'Rejeté'
+                    : 'En attente de validation'}
+              </Badge>
             </div>
             <p className="text-sm text-gray-500 mt-1">
               Code article: <span className="font-mono font-medium text-gray-700">{produit.code_article}</span>
@@ -338,6 +357,14 @@ export function ProduitDetails() {
                             <div className="flex items-center justify-center gap-1">
                               <button
                                 type="button"
+                                onClick={() => setDetailPrix(h)}
+                                className="p-1 rounded text-gray-600 hover:text-gray-800 hover:bg-gray-100 transition-colors"
+                                title="Voir le détail"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => openEditPrix(h)}
                                 className="p-1 rounded text-blue-600 hover:text-blue-700 hover:bg-blue-50 transition-colors"
                                 title="Modifier"
@@ -386,7 +413,7 @@ export function ProduitDetails() {
               {stock ? (
                 <>
                   <div className="text-center py-3">
-                    <div className="text-4xl font-bold text-gray-900">{stock.stock_total}</div>
+                    <div className="text-4xl font-bold text-gray-900">{formatNumber(stock.stock_total)}</div>
                     <div className="text-sm text-gray-500 mt-1">Stock total ({stock.produit.unite})</div>
                   </div>
 
@@ -422,7 +449,7 @@ export function ProduitDetails() {
                             <span className="text-sm text-gray-700">
                               {sv.magasin}
                               {sv.seuil_alerte != null && sv.seuil_alerte > 0 && (
-                                <span className="ml-1.5 text-xs text-gray-400">(seuil : {sv.seuil_alerte})</span>
+                                <span className="ml-1.5 text-xs text-gray-400">(seuil : {formatNumber(sv.seuil_alerte)})</span>
                               )}
                             </span>
                             <span
@@ -431,7 +458,7 @@ export function ProduitDetails() {
                                 enAlerte ? 'text-amber-600' : 'text-gray-900',
                               )}
                             >
-                              {sv.stock}
+                              {formatNumber(sv.stock)}
                             </span>
                           </div>
                         );
@@ -617,6 +644,61 @@ export function ProduitDetails() {
           </div>
         </SlidePanel>
       </div>
+
+      <Modal
+        isOpen={!!detailPrix}
+        onClose={() => setDetailPrix(null)}
+        title="Détail du prix"
+        description={produit?.nom || ''}
+        maxWidth="md"
+      >
+        {detailPrix && (
+          <dl className="space-y-3">
+            <div className="flex items-start justify-between gap-4">
+              <dt className="text-sm text-gray-500">Prix d'achat HT</dt>
+              <dd className="text-sm font-bold text-gray-900 font-mono">
+                {formatCurrency(detailPrix.prix_achat_ht, detailPrix.devise?.code)}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <dt className="text-sm text-gray-500">Devise</dt>
+              <dd className="text-sm font-medium text-gray-800">
+                {detailPrix.devise ? `${detailPrix.devise.nom} (${detailPrix.devise.code})` : '-'}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <dt className="text-sm text-gray-500">Date d'application</dt>
+              <dd className="text-sm font-medium text-gray-800">
+                {detailPrix.date_application ? new Date(detailPrix.date_application).toLocaleDateString('fr-FR') : '-'}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <dt className="text-sm text-gray-500">Commentaire</dt>
+              <dd className="text-sm text-gray-800 text-right">{detailPrix.commentaire || '—'}</dd>
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <dt className="text-sm text-gray-500">Enregistré par</dt>
+              <dd className="text-sm font-medium text-gray-800">
+                {detailPrix.utilisateur ? `${detailPrix.utilisateur.prenom ?? ''} ${detailPrix.utilisateur.nom ?? ''}`.trim() : '-'}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <dt className="text-sm text-gray-500">Créé le</dt>
+              <dd className="text-sm text-gray-800">
+                {detailPrix.created_at ? new Date(detailPrix.created_at).toLocaleString('fr-FR') : '-'}
+              </dd>
+            </div>
+            {detailPrix.updated_at && detailPrix.updated_at !== detailPrix.created_at && (
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-sm text-gray-500">Modifié le</dt>
+                <dd className="text-sm text-gray-800">
+                  {new Date(detailPrix.updated_at).toLocaleString('fr-FR')}
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
+      </Modal>
 
       <ConfirmModal
         isOpen={!!deletePrixTarget}

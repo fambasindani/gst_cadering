@@ -17,7 +17,7 @@ import {
   Search, RefreshCw, Plus, Package, ArrowUp, Pencil, Trash2, CheckCircle, XCircle,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatNumber } from '../lib/format';
 
 export function SortieStockForm() {
   const navigate = useNavigate();
@@ -231,7 +231,7 @@ export function SortieStockForm() {
                             <span className="text-sm text-gray-700">{m.type_mouvement?.libelle || '-'}</span>
                           </div>
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm font-medium text-red-700">{m.quantite}</TableCell>
+                        <TableCell className="text-right font-mono text-sm font-medium text-red-700">{formatNumber(m.quantite)}</TableCell>
                         <TableCell className="hidden md:table-cell text-right font-mono text-sm text-gray-700">{formatCurrency(montant, '$')}</TableCell>
                         <TableCell className="text-sm text-gray-600">
                           {m.date_mouvement ? new Date(m.date_mouvement).toLocaleDateString('fr-FR') : '-'}
@@ -309,7 +309,7 @@ export function SortieStockForm() {
         onClose={() => setValidateTarget(null)}
         onConfirm={handleValidate}
         title="Valider la sortie"
-        message={`Valider la sortie de ${validateTarget?.quantite ?? ''} unité(s) du lot "${validateTarget?.lot?.numero_lot || '-'}" ? Le stock sera déduit.`}
+        message={`Valider la sortie de ${validateTarget ? formatNumber(validateTarget.quantite) : ''} unité(s) du lot "${validateTarget?.lot?.numero_lot || '-'}" ? Le stock sera déduit.`}
         variant="warning"
         confirmLabel="Valider"
         loading={actionLoading}

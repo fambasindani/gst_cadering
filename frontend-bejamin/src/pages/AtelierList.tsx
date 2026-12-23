@@ -15,6 +15,7 @@ import { Search, RefreshCw, Eye, Edit3, Trash2, Factory, Filter, Plus, FileDown 
 import { pdf } from '@react-pdf/renderer';
 import { AtelierPdfDocument } from '../components/pdf/AtelierPdfDocument';
 import { cn } from '../lib/utils';
+import { formatNumber } from '../lib/format';
 
 export function AtelierList() {
   const navigate = useNavigate();
@@ -309,7 +310,7 @@ export function AtelierList() {
                           {item.code_prestation || '-'}
                         </TableCell>
                         <TableCell className="text-center font-mono font-medium">
-                          {item.quantite ?? '-'}
+                          {item.quantite != null ? formatNumber(item.quantite) : '-'}
                         </TableCell>
                         <TableCell className="font-mono text-sm">
                           {item.lot?.numero_lot || '-'}

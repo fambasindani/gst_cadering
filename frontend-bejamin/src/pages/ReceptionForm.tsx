@@ -14,7 +14,7 @@ import {
   ArrowLeft, PackagePlus, Loader2, FileText, Building2, MapPin, Calendar, Package, RefreshCw, CheckCircle, Printer, AlertTriangle, X,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatNumber } from '../lib/format';
 
 export function ReceptionForm() {
   const { id } = useParams<{ id: string }>();
@@ -301,7 +301,7 @@ export function ReceptionForm() {
                     <tr key={l.id} className="border-t border-gray-100">
                       <td className="px-4 py-2.5 font-medium text-gray-900">{l.produit || '-'}</td>
                       <td className="px-4 py-2.5 font-mono text-xs text-gray-600">{l.numero_lot || '-'}</td>
-                      <td className="px-4 py-2.5 font-mono text-right text-gray-900">{l.quantite}</td>
+                      <td className="px-4 py-2.5 font-mono text-right text-gray-900">{formatNumber(l.quantite)}</td>
                       <td className="px-4 py-2.5 font-mono text-right text-gray-700">{formatCurrency(l.prix_unitaire)}</td>
                       <td className="px-4 py-2.5 font-mono text-right font-medium text-gray-900">{formatCurrency(l.montant)}</td>
                     </tr>
@@ -311,7 +311,7 @@ export function ReceptionForm() {
                   <tr className="border-t border-gray-200 bg-gray-50">
                     <td colSpan={3} className="px-4 py-2.5 text-right text-sm font-semibold text-gray-600">Total</td>
                     <td className="px-4 py-2.5 text-right font-mono text-sm font-medium text-gray-600">
-                      {lastReception.reception.quantite}
+                      {formatNumber(lastReception.reception.quantite)}
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono text-sm font-bold text-emerald-700">
                       {formatCurrency(lastReception.reception.montant)}
@@ -407,9 +407,9 @@ export function ReceptionForm() {
                       {l.produit?.nom || 'Produit'}
                     </CardTitle>
                     <span className="text-xs text-gray-500">
-                      Commandé: <strong>{l.quantite_commandee}</strong> |
-                      Reçu: <strong>{recueCorrige}</strong> |
-                      Restant: <strong className="text-emerald-700">{Math.max(0, reste)}</strong>
+                      Commandé: <strong>{formatNumber(l.quantite_commandee)}</strong> |
+                      Reçu: <strong>{formatNumber(recueCorrige)}</strong> |
+                      Restant: <strong className="text-emerald-700">{formatNumber(Math.max(0, reste))}</strong>
                     </span>
                   </div>
                 </CardHeader>
@@ -501,7 +501,7 @@ export function ReceptionForm() {
               <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-2 text-sm text-gray-600">
                   <Package className="w-4 h-4 text-emerald-600" />
-                  <span>Total à réceptionner : <strong className="text-emerald-700">{totalQuantite}</strong> unité{totalQuantite > 1 ? 's' : ''}</span>
+                  <span>Total à réceptionner : <strong className="text-emerald-700">{formatNumber(totalQuantite)}</strong> unité{totalQuantite > 1 ? 's' : ''}</span>
                 </div>
                 <div className="text-sm text-gray-600">
                   Total HT : <strong className="text-lg text-emerald-700">{formatCurrency(totalPrix)}</strong>

@@ -1,5 +1,6 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
+import { formatNumber } from '../../lib/format';
 import type { BonCommande } from '../../types/bon-commande';
 
 function formatDate(dateStr: string | null | undefined): string {
@@ -14,9 +15,7 @@ function formatDate(dateStr: string | null | undefined): string {
 
 function formatMontant(value: number, currency?: string): string {
   const num = Number(value) || 0;
-  let formatted = num.toFixed(3);
-  if (formatted.endsWith('0')) formatted = formatted.slice(0, -1);
-  formatted = formatted.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const formatted = num.toFixed(3).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   return currency ? `${formatted} ${currency}` : formatted;
 }
 
@@ -137,7 +136,7 @@ export function ReceptionPDF({ bon, reception }: Props) {
                   <Text style={styles.produitCode}>{l.code_article || ''}</Text>
                 </View>
                 <Text style={[styles.tableCell, styles.colLot]}>{l.numero_lot || '-'}</Text>
-                <Text style={[styles.tableCellRight, styles.colQte]}>{l.quantite}</Text>
+                <Text style={[styles.tableCellRight, styles.colQte]}>{formatNumber(l.quantite)}</Text>
                 <Text style={[styles.tableCellRight, styles.colPrix]}>{formatMontant(l.prix_unitaire, deviseCode)}</Text>
               </View>
             ))}
@@ -147,7 +146,7 @@ export function ReceptionPDF({ bon, reception }: Props) {
         <View style={styles.totalSection}>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Quantité totale:</Text>
-            <Text style={styles.totalValue}>{totalQte}</Text>
+            <Text style={styles.totalValue}>{formatNumber(totalQte)}</Text>
           </View>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Montant total:</Text>

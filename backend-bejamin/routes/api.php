@@ -189,6 +189,8 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
         Route::put('produits/{id}', [ProduitController::class, 'update'])->middleware('permission:config:produits:update');
         Route::delete('produits/{id}', [ProduitController::class, 'destroy'])->middleware('permission:config:produits:delete');
         Route::patch('produits/{id}/toggle', [ProduitController::class, 'toggleActif'])->middleware('permission:config:produits:update');
+        Route::patch('produits/{id}/valider', [ProduitController::class, 'valider'])->middleware('permission:config:produits:validate');
+        Route::patch('produits/{id}/rejeter', [ProduitController::class, 'rejeter'])->middleware('permission:config:produits:validate');
         Route::get('produits/{id}/stock', [ProduitController::class, 'getStock'])->middleware('permission:config:produits:view');
         Route::get('produits/{id}/dernier-prix-commande', [ProduitController::class, 'dernierPrixCommande'])->middleware('permission:config:produits:view');
 
@@ -255,6 +257,7 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
         Route::get('inventaires/periodes/{periodeId}/resume', [InventaireController::class, 'resume'])->middleware('permission:config:inventaire:view');
         Route::post('inventaires/periodes/{periodeId}/generer-ajustements', [InventaireController::class, 'genererAjustements'])->middleware('permission:config:inventaire:update');
         Route::post('inventaires/periodes/{periodeId}/mettre-a-jour-stock', [InventaireController::class, 'mettreAJourStock'])->middleware('permission:config:inventaire:update');
+        Route::post('inventaires/periodes/{periodeId}/valider-cloturer', [InventaireController::class, 'validerEtCloturer'])->middleware('permission:config:inventaire:update');
 
         // ---------- Bons de Commande ----------
         Route::get('bons-commande', [BonCommandeController::class, 'index'])->middleware('permission:config:bon_commande:view');
@@ -432,6 +435,7 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
         Route::get('/', [DashboardController::class, 'index']);
         Route::get('/mini', [DashboardController::class, 'mini']);
         Route::get('/magasin/{magasinId}', [DashboardController::class, 'byMagasin']);
+        Route::get('/fournisseur/{fournisseurId}/bons', [DashboardController::class, 'bonsFournisseur']);
     });
 
     // ============================================================

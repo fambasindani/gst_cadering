@@ -16,7 +16,7 @@ import {
   Package, MapPin, Hash, DollarSign, MessageSquare, Loader2, Eye,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatNumber } from '../lib/format';
 
 export function FicheTechniqueDetails() {
   const { id } = useParams<{ id: string }>();
@@ -136,8 +136,8 @@ export function FicheTechniqueDetails() {
               <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
                 <DetailItem icon={<Hash className="w-4 h-4" />} label="Code" value={fiche.code} />
                 <DetailItem icon={<MapPin className="w-4 h-4" />} label="Magasin" value={fiche.magasin?.nom || '-'} />
-                <DetailItem icon={<Eye className="w-4 h-4" />} label="Rendement" value={`${fiche.rendement} portion(s)`} />
-                <DetailItem icon={<Package className="w-4 h-4" />} label="Poids d'une portion" value={`${Number(fiche.poids_portion) || 0} ${fiche.unite_poids_portion || 'gm'}`} />
+                <DetailItem icon={<Eye className="w-4 h-4" />} label="Rendement" value={`${formatNumber(fiche.rendement)} portion(s)`} />
+                <DetailItem icon={<Package className="w-4 h-4" />} label="Poids d'une portion" value={`${formatNumber(Number(fiche.poids_portion) || 0)} ${fiche.unite_poids_portion || 'gm'}`} />
                 {fiche.description ? (
                   <div className="md:col-span-2">
                     <dt className="text-sm text-gray-500 flex items-center gap-1.5 mb-1"><MessageSquare className="w-4 h-4" /> Description</dt>
@@ -179,10 +179,10 @@ export function FicheTechniqueDetails() {
                           <div className="text-xs text-gray-500 font-mono">{l.ingredient?.code_article || ''}</div>
                         </TableCell>
                         <TableCell className="text-center text-sm text-gray-700">{l.unite?.symbole || l.unite?.nom || '-'}</TableCell>
-                        <TableCell className="text-right font-mono text-sm text-gray-900">{Number(l.rendement) || 0}</TableCell>
+                        <TableCell className="text-right font-mono text-sm text-gray-900">{formatNumber(Number(l.rendement) || 0)}</TableCell>
                         <TableCell className="text-right font-mono text-sm text-gray-700">{formatCurrency(Number(l.prix_unitaire))}</TableCell>
-                        <TableCell className="text-right font-mono text-sm text-gray-700">{Number(l.poids_net) || 0}</TableCell>
-                        <TableCell className="text-right font-mono text-sm text-gray-700">{Number(l.poids_brut) || 0}</TableCell>
+                        <TableCell className="text-right font-mono text-sm text-gray-700">{formatNumber(Number(l.poids_net) || 0)}</TableCell>
+                        <TableCell className="text-right font-mono text-sm text-gray-700">{formatNumber(Number(l.poids_brut) || 0)}</TableCell>
                         <TableCell className="text-right font-mono text-sm font-medium text-gray-900">{formatCurrency(Number(l.cout_total))}</TableCell>
                         <TableCell className="text-center text-sm">
                           <Badge variant={l.rendement_apres_cuisson ? 'success' : 'secondary'} className="text-xs">
@@ -228,7 +228,7 @@ export function FicheTechniqueDetails() {
               </div>
               <div className="border-t border-gray-100 pt-4">
                 <div className="text-sm text-gray-500">Rendement</div>
-                <div className="text-lg font-semibold text-gray-900">{fiche.rendement} portion(s)</div>
+                <div className="text-lg font-semibold text-gray-900">{formatNumber(fiche.rendement)} portion(s)</div>
               </div>
               <div>
                 <div className="text-sm text-gray-500">Ingrédients</div>

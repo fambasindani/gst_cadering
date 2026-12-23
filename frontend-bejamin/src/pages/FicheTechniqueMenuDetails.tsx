@@ -10,7 +10,7 @@ import {
   ArrowLeft, Loader2, Pencil, FileBarChart, Hash, CalendarDays, CalendarRange,
   Landmark, MapPin, UtensilsCrossed, Layers,
 } from 'lucide-react';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatNumber } from '../lib/format';
 
 export function FicheTechniqueMenuDetails() {
   const { id } = useParams<{ id: string }>();
@@ -160,7 +160,7 @@ export function FicheTechniqueMenuDetails() {
                   <UtensilsCrossed className="w-5 h-5 text-royal-700" />
                   {p.nom}
                 </CardTitle>
-                <Badge variant={Math.round(somme) === 100 ? 'success' : 'warning'}>{somme} %</Badge>
+                <Badge variant={Math.round(somme) === 100 ? 'success' : 'warning'}>{formatNumber(somme)} %</Badge>
               </CardHeader>
               <CardContent>
                 <div className="overflow-x-auto rounded-lg border border-gray-200">
@@ -189,7 +189,7 @@ export function FicheTechniqueMenuDetails() {
                                 </div>
                               )}
                             </td>
-                            <td className="px-4 py-2.5 text-center font-mono text-gray-700">{i.pourcentage}</td>
+                            <td className="px-4 py-2.5 text-center font-mono text-gray-700">{formatNumber(i.pourcentage)}</td>
                             <td className="px-4 py-2.5 text-right font-mono text-gray-700">
                               {formatCurrency(coutUnitaire * (Number(i.pourcentage) || 0) / 100)}
                             </td>

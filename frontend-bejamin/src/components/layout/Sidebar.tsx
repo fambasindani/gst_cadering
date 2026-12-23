@@ -5,6 +5,7 @@ import { menuItems } from '../../data/mockData';
 import type { MenuItem as MenuItemType } from '../../types';
 import { cn } from '../../lib/utils';
 import { useAuthStore } from '../../store/authStore';
+import { isAdminRole } from '../../hooks/useIsAdmin';
 import logo from '../../assets/logo_servair.png';
 
 interface SidebarProps {
@@ -20,7 +21,7 @@ export function Sidebar({ isOpen, onClose, isMobile }: SidebarProps) {
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
   const permissions = user?.permissions || [];
 
-  const isAdmin = user?.role?.nom === 'ADMIN' || user?.role?.nom === 'Administrateur';
+  const isAdmin = isAdminRole(user?.role?.nom);
 
   const hasPermission = (permission?: string) => {
     if (!permission) return true;
@@ -31,7 +32,7 @@ export function Sidebar({ isOpen, onClose, isMobile }: SidebarProps) {
   const filteredMenuItems = menuItems
     .map(item => {
       if (!item.subItems) return hasPermission(item.permission) ? item : null;
-      const filteredSubItems = item.subItems.filter(s => hasPermission(s.permission));
+      const filteredSubItems = item.subItems.filter(s => (!s.adminOnly || isAdmin) && hasPermission(s.permission));
       if (filteredSubItems.length === 0) return null;
       return { ...item, subItems: filteredSubItems };
     })

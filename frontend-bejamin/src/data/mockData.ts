@@ -127,10 +127,8 @@ subItems: [
     subItems: [
       { title: 'Journal', path: '/audit', permission: 'audit:view' },
       { title: 'Alertes d\'activité', path: '/audit/alertes-activite', permission: 'audit:alertes_activite:view' },
-      { title: 'Période inventaire', path: '/validation/periode-inventaire', permission: 'config:periode_inventaire:view' },
-      { title: 'Saisie inventaire', path: '/validation/saisie-inventaire', permission: 'config:inventaire:create' },
-      { title: 'Ajustement', path: '/validation/ajustement', permission: 'config:inventaire:view' },
-      { title: 'Ajustement inventaire', path: '/validation/ajustement-produit', permission: 'config:inventaire:view' },
+      { title: 'Inventaire', path: '/audit/inventaire', permission: 'config:periode_inventaire:view' },
+      { title: 'Rapport inventaire', path: '/audit/rapport-inventaire', permission: 'rapport:inventaire', adminOnly: true },
     ]
   },
   { 
@@ -147,7 +145,7 @@ subItems: [
       { title: 'Rapport Sortie', path: '/rapports/sortie', permission: 'rapport:stock' },
       { title: 'Rapport Achat', path: '/rapports/achat', permission: 'rapport:stock' },
       { title: 'Rapport Fournisseur', path: '/rapports/fournisseur', permission: 'rapport:stock' },
-      { title: 'Inventaire Théorique', path: '/rapports/inventaire-theorique', permission: 'rapport:inventaire' },
+      { title: 'Inventaire théorique', path: '/rapports/inventaire-theorique', permission: 'rapport:inventaire', adminOnly: true },
       { title: 'Rupture Stock', path: '/rapports/rupture-stock', permission: 'rapport:stock' },
       { title: 'Stock bas', path: '/rapports/stock-bas' },
       { title: 'Variations de prix', path: '/rapports/variations-prix', permission: 'rapport:stock' },

@@ -1,5 +1,6 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
+import { formatNumber } from '../../lib/format';
 import type { Tracabilite } from '../../types/tracabilite';
 
 function formatDate(dateStr: string | null | undefined): string {
@@ -114,7 +115,7 @@ export function TracabiliteListPDF({ data, filters, total }: Props) {
               <Text style={[styles.tableCell, styles.colUtilisateur]}>{item.utilisateur?.full_name || '-'}</Text>
               <Text style={[styles.tableCell, styles.colDept]}>{item.departement?.nom || '-'}</Text>
               <Text style={[styles.tableCell, styles.colClient]}>{item.partenaire?.nom || '-'}</Text>
-              <Text style={[styles.tableCellRight, styles.colQte]}>{item.quantite}</Text>
+              <Text style={[styles.tableCellRight, styles.colQte]}>{formatNumber(item.quantite)}</Text>
               <View style={{ flex: 1 }} />
               <Text style={[styles.tableCell, styles.colDate]}>{formatDate(item.date_tracabilite)}</Text>
             </View>
@@ -128,7 +129,7 @@ export function TracabiliteListPDF({ data, filters, total }: Props) {
           </View>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Quantité totale:</Text>
-            <Text style={styles.totalValue}>{data.reduce((s, item) => s + (item.quantite || 0), 0)}</Text>
+            <Text style={styles.totalValue}>{formatNumber(data.reduce((s, item) => s + (item.quantite || 0), 0))}</Text>
           </View>
         </View>
 

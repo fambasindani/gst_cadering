@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
@@ -15,7 +15,7 @@ import {
   Search, CheckCircle, XCircle, RefreshCw, FileText, Eye, Building2, DollarSign,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatNumber } from '../lib/format';
 
 const statutConfig: Record<string, { label: string; color: string }> = {
   BROUILLON: { label: 'Brouillon / attente', color: 'bg-amber-100 text-amber-800' },
@@ -34,6 +34,9 @@ const validationStatutConfig: Record<string, { label: string; color: string }> =
 export function ValidationBonCommande() {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const dateDebut = searchParams.get('date_debut') ?? '';
+  const dateFin = searchParams.get('date_fin') ?? '';
 
   const [data, setData] = useState<BonCommande[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,6 +65,8 @@ export function ValidationBonCommande() {
         page: String(currentPage),
       };
       if (searchTerm) params.search = searchTerm;
+      if (dateDebut) params.date_debut = dateDebut;
+      if (dateFin) params.date_fin = dateFin;
       const res = await bonCommandeService.list(params);
       if (res.success) {
         setData(res.data.data);
@@ -73,7 +78,7 @@ export function ValidationBonCommande() {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, searchTerm, pageSize]);
+  }, [currentPage, searchTerm, pageSize, dateDebut, dateFin]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -269,7 +274,7 @@ export function ValidationBonCommande() {
                             {(b.receptions_en_attente || []).map((reception) => (
                               <div key={reception.id} className="mt-2 rounded-md bg-amber-50 px-2 py-1.5 text-left">
                                 <div className="text-xs font-medium text-amber-900">
-                                  Réception : {reception.lot?.produit?.nom || '-'} · {reception.quantite}
+                                  Réception : {reception.lot?.produit?.nom || '-'} · {formatNumber(reception.quantite)}
                                 </div>
                                 <div className="mt-1 flex gap-1">
                                   <Button variant="ghost" size="sm" onClick={() => { setReceptionTarget({ bon: b, reception }); setReceptionActionType('validate'); }}
@@ -318,7 +323,7 @@ export function ValidationBonCommande() {
         onConfirm={handleReceptionAction}
         title={receptionActionType === 'validate' ? 'Valider la réception' : 'Rejeter la réception'}
         message={receptionActionType === 'validate'
-          ? `Confirmer la validation de ${receptionTarget?.reception.quantite || 0} unité(s) de ${receptionTarget?.reception.lot?.produit?.nom || 'ce produit'} ?`
+          ? `Confirmer la validation de ${formatNumber(receptionTarget?.reception.quantite || 0)} unité(s) de ${receptionTarget?.reception.lot?.produit?.nom || 'ce produit'} ?`
           : `Confirmer le rejet de la réception du lot "${receptionTarget?.reception.lot?.numero_lot || '-'}" ?`}
         confirmLabel={receptionActionType === 'validate' ? 'Valider' : 'Rejeter'}
         variant={receptionActionType === 'validate' ? 'info' : 'danger'}

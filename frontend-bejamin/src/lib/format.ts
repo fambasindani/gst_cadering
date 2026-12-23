@@ -1,7 +1,6 @@
 export function formatNumber(value: number | string): string {
-  const num = Number(value) || 0;
-  let formatted = num.toFixed(3);
-  if (formatted.endsWith('0')) formatted = formatted.slice(0, -1);
+  const num = Number(value);
+  const formatted = (Number.isFinite(num) ? num : 0).toFixed(3);
   return formatted.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 

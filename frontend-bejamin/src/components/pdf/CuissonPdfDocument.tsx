@@ -1,5 +1,6 @@
 import { Image, Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
+import { formatNumber } from '../../lib/format';
 import type { CuissonTracabilite } from '../../types/cuisson';
 
 const styles = StyleSheet.create({
@@ -83,17 +84,17 @@ export function CuissonPdfDocument({ data }: Props) {
               <Text style={[styles.tableCol, { width: '8%' }]}>{row.lot?.produit?.nom || '-'}</Text>
               <Text style={[styles.tableCol, { width: '5%' }]}>{row.mise_en_decongelation || ''}</Text>
               <Text style={[styles.tableCol, { width: '4%', textAlign: 'center' }]}>{row.code_couleur || ''}</Text>
-              <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{row.quantite_avant_cuisson || ''}</Text>
-              <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{row.quantite_apres_cuisson || ''}</Text>
+              <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{row.quantite_avant_cuisson != null ? formatNumber(row.quantite_avant_cuisson) : ''}</Text>
+              <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{row.quantite_apres_cuisson != null ? formatNumber(row.quantite_apres_cuisson) : ''}</Text>
               <Text style={[styles.tableCol, { width: '4%', textAlign: 'center' }]}>{row.dlc_dluo || ''}</Text>
               <Text style={[styles.tableCol, { width: '6%', textAlign: 'center' }]}>{row.lot?.numero_lot || '-'}</Text>
               <Text style={[styles.tableCol, { width: '6%', textAlign: 'center' }]}>{row.numero_lot_cree || ''}</Text>
               <Text style={[styles.tableCol, { width: '4%', textAlign: 'center' }]}>{row.mode_cuisson || ''}</Text>
               <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{formatTime(row.heure_fin_cuisson)}</Text>
-              <Text style={[styles.tableCol, { width: '4%', textAlign: 'center' }]}>{row.temperature_coeur_cuisson != null ? String(row.temperature_coeur_cuisson) : ''}</Text>
+              <Text style={[styles.tableCol, { width: '4%', textAlign: 'center' }]}>{row.temperature_coeur_cuisson != null ? formatNumber(row.temperature_coeur_cuisson) : ''}</Text>
               <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{formatTime(row.heure_debut_refroidissement)}</Text>
               <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{formatTime(row.heure_fin_refroidissement)}</Text>
-              <Text style={[styles.tableCol, { width: '4%', textAlign: 'center' }]}>{row.temperature_coeur_refroidissement != null ? String(row.temperature_coeur_refroidissement) : ''}</Text>
+              <Text style={[styles.tableCol, { width: '4%', textAlign: 'center' }]}>{row.temperature_coeur_refroidissement != null ? formatNumber(row.temperature_coeur_refroidissement) : ''}</Text>
               <Text style={[styles.tableCol, { width: '8%' }]}>{row.utilisateur?.full_name || ''}</Text>
               <Text style={[styles.tableCol, { width: '8%' }]}>{row.partenaire?.nom || ''}</Text>
             </View>

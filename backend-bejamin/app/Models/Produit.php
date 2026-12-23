@@ -18,12 +18,16 @@ class Produit extends Model
         'id_partenaire_principal',
         'id_unite',
         'seuil_alerte',
-        'actif'
+        'actif',
+        'statut_validation',
+        'valide_par',
+        'date_validation'
     ];
 
     protected $casts = [
         'actif' => 'boolean',
         'seuil_alerte' => 'integer',
+        'date_validation' => 'datetime',
     ];
 
     // Relations
@@ -57,6 +61,11 @@ class Produit extends Model
         return $this->hasMany(ProduitMagasin::class, 'id_produit');
     }
 
+    public function validePar()
+    {
+        return $this->belongsTo(Utilisateur::class, 'valide_par');
+    }
+
     /**
      * Fiche recette liée à ce produit fini (si le produit est issu d'une recette).
      */
@@ -82,6 +91,11 @@ class Produit extends Model
     public function scopeByCategorie($query, $categorieId)
     {
         return $query->where('id_categorie', $categorieId);
+    }
+
+    public function scopeValide($query)
+    {
+        return $query->where('statut_validation', 'VALIDÉ');
     }
 
     // Méthodes

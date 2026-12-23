@@ -85,11 +85,14 @@ export function Header({ onMenuToggle }: HeaderProps) {
       '/profil': 'Mon Profil',
       '/audit': 'Audit',
       '/audit/alertes-activite': 'Alertes d\'activité',
+      '/audit/inventaire': 'Inventaire',
+      '/audit/rapport-inventaire': 'Rapport d\'inventaire',
     };
 
     if (routeTitles[path]) return routeTitles[path];
 
     const dynamicPatterns: [RegExp, string][] = [
+      [/^\/dashboard\/fournisseur\/(\d+)$/, 'Bons de commande fournisseur'],
       [/^\/produits\/(\d+)$/, 'Détail produit'],
       [/^\/produits\/(\d+)\/modifier$/, 'Modifier produit'],
       [/^\/produits\/creer$/, 'Nouveau produit'],

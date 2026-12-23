@@ -11,6 +11,7 @@ import { rapportService } from '../../services/rapport';
 import type { StockBasData } from '../../types/rapport';
 import { RefreshCw, AlertTriangle, Package, Download } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { formatNumber } from '../../lib/format';
 import { DataTablePagination } from '../../components/ui/DataTablePagination';
 
 export function StockBas() {
@@ -55,9 +56,9 @@ export function StockBas() {
     code: item.produit.code_article,
     produit: item.produit.nom,
     categorie: item.produit.categorie?.nom ?? '-',
-    qte: String(item.quantite_totale),
-    seuil: String(item.seuil_alerte),
-    ecart: String(item.seuil_alerte - item.quantite_totale),
+    qte: formatNumber(item.quantite_totale),
+    seuil: formatNumber(item.seuil_alerte),
+    ecart: formatNumber(item.seuil_alerte - item.quantite_totale),
   }));
 
   return (
@@ -77,9 +78,9 @@ export function StockBas() {
                   rows={pdfRows}
                   stats={stats ? [
                     { label: 'Produits sous seuil', value: String(stats.total_stocks_bas) },
-                    { label: 'Quantité manquante', value: String(stats.quantite_manquante) },
+                    { label: 'Quantité manquante', value: formatNumber(stats.quantite_manquante) },
                   ] : undefined}
-                  totals={[{ label: 'Quantité manquante', value: String(stats?.quantite_manquante ?? 0) }]}
+                  totals={[{ label: 'Quantité manquante', value: formatNumber(stats?.quantite_manquante ?? 0) }]}
                 />
               }
               fileName="stock-bas.pdf"
@@ -121,7 +122,7 @@ export function StockBas() {
               </div>
               <div>
                 <p className="text-xs text-gray-500 font-medium">Quantité manquante</p>
-                <p className="text-xl font-bold text-gray-900">{stats?.quantite_manquante ?? 0}</p>
+                <p className="text-xl font-bold text-gray-900">{formatNumber(stats?.quantite_manquante ?? 0)}</p>
               </div>
             </div>
           </CardContent>
@@ -207,9 +208,9 @@ export function StockBas() {
                           )}
                         </TableCell>
                         <TableCell className="text-sm text-gray-600">{categorie || '-'}</TableCell>
-                        <TableCell className="text-right font-mono text-sm font-semibold text-amber-600">{item.quantite_totale}</TableCell>
-                        <TableCell className="text-right font-mono text-sm text-gray-600">{item.seuil_alerte}</TableCell>
-                        <TableCell className="text-right font-mono text-sm font-semibold text-orange-600">{manque}</TableCell>
+                        <TableCell className="text-right font-mono text-sm font-semibold text-amber-600">{formatNumber(item.quantite_totale)}</TableCell>
+                        <TableCell className="text-right font-mono text-sm text-gray-600">{formatNumber(item.seuil_alerte)}</TableCell>
+                        <TableCell className="text-right font-mono text-sm font-semibold text-orange-600">{formatNumber(manque)}</TableCell>
                         <TableCell className="text-right font-mono text-sm text-gray-600">{item.lots?.length ?? 0}</TableCell>
                       </TableRow>
                     </Fragment>

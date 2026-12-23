@@ -15,6 +15,7 @@ import { Search, RefreshCw, Eye, Edit3, Trash2, Flame, Filter, Plus, FileDown, P
 import { pdf } from '@react-pdf/renderer';
 import { CuissonPdfDocument } from '../components/pdf/CuissonPdfDocument';
 import { cn } from '../lib/utils';
+import { formatNumber } from '../lib/format';
 
 export function CuissonList() {
   const navigate = useNavigate();
@@ -296,7 +297,7 @@ export function CuissonList() {
                         <TableCell>{item.utilisateur?.full_name || '-'}</TableCell>
                         <TableCell>{item.mode_cuisson || '-'}</TableCell>
                         <TableCell className="text-center font-mono text-sm">
-                          {item.quantite_avant_cuisson ?? '-'} / {item.quantite_apres_cuisson ?? '-'}
+                          {item.quantite_avant_cuisson != null ? formatNumber(item.quantite_avant_cuisson) : '-'} / {item.quantite_apres_cuisson != null ? formatNumber(item.quantite_apres_cuisson) : '-'}
                         </TableCell>
                         <TableCell className="text-sm text-gray-600">
                           {item.dlc_dluo || '-'}

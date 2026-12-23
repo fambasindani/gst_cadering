@@ -1,7 +1,7 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import type { FicheTechnique } from '../../types/fiche-technique';
-import { formatCurrency } from '../../lib/format';
+import { formatCurrency, formatNumber } from '../../lib/format';
 
 const styles = StyleSheet.create({
   page: { padding: 35, fontSize: 9, fontFamily: 'Helvetica' },
@@ -127,10 +127,10 @@ export function FicheTechniquePDF({ fiche }: { fiche: FicheTechnique }) {
                     <Text style={styles.designationCode}>{l.ingredient?.code_article || ''}</Text>
                   </View>
                   <Text style={[styles.tableCellCenter, styles.colUnite]}>{l.unite?.symbole || '-'}</Text>
-                  <Text style={[styles.tableCellRight, styles.colRend]}>{Number(l.rendement) || 0}</Text>
+                  <Text style={[styles.tableCellRight, styles.colRend]}>{formatNumber(Number(l.rendement) || 0)}</Text>
                   <Text style={[styles.tableCellRight, styles.colPu]}>{formatCurrency(l.prix_unitaire)}</Text>
-                  <Text style={[styles.tableCellRight, styles.colPoidsNet]}>{Number(l.poids_net) || 0}</Text>
-                  <Text style={[styles.tableCellRight, styles.colPoidsBrut]}>{Number(l.poids_brut) || 0}</Text>
+                  <Text style={[styles.tableCellRight, styles.colPoidsNet]}>{formatNumber(Number(l.poids_net) || 0)}</Text>
+                  <Text style={[styles.tableCellRight, styles.colPoidsBrut]}>{formatNumber(Number(l.poids_brut) || 0)}</Text>
                   <Text style={[styles.tableCellRight, styles.colCout]}>{formatCurrency(l.cout_total)}</Text>
                   <Text style={[styles.tableCellCenter, styles.colRendCuisson]}>{l.rendement_apres_cuisson ? 'Oui' : 'Non'}</Text>
                 </View>

@@ -14,6 +14,7 @@ import {
   Search, CheckCircle, XCircle, RefreshCw, Building2, ArrowUp,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { formatNumber } from '../lib/format';
 
 function StatusBadge({ statut }: { statut: string }) {
   const map: Record<string, { label: string; color: string }> = {
@@ -250,7 +251,7 @@ export function ValidationSortieStock() {
                           </div>
                         </TableCell>
                         <TableCell className="hidden lg:table-cell text-sm text-gray-600">{m.reference_document || '-'}</TableCell>
-                        <TableCell className="text-right font-mono text-sm font-medium text-red-700">{m.quantite}</TableCell>
+                        <TableCell className="text-right font-mono text-sm font-medium text-red-700">{formatNumber(m.quantite)}</TableCell>
                         <TableCell className="text-sm text-gray-600">
                           {m.date_mouvement ? new Date(m.date_mouvement).toLocaleDateString('fr-FR') : '-'}
                         </TableCell>

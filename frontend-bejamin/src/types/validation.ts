@@ -154,9 +154,11 @@ export interface MiseAJourStockResponse {
   success: boolean;
   data: {
     periode: string;
+    statut?: string;
     produits_ajustes: number;
     total_ajoute: number;
     total_retire: number;
+    stock_mis_a_jour?: boolean;
   };
   message: string;
 }

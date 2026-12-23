@@ -111,11 +111,11 @@ export function ProduitForm() {
         .filter((s) => s.seuil_alerte > 0);
       const payload = { ...values, seuils_magasin };
       if (isEdit && id) {
-        await produitService.update(Number(id), payload as never);
-        toast('Produit modifié avec succès', 'success');
+        const res = await produitService.update(Number(id), payload as never);
+        toast(res.message || 'Produit mis à jour avec succès. En attente de validation.', 'success');
       } else {
-        await produitService.create(payload as never);
-        toast('Produit créé avec succès', 'success');
+        const res = await produitService.create(payload as never);
+        toast(res.message || 'Produit créé avec succès. En attente de validation.', 'success');
       }
       navigate('/produits');
     } catch (err: unknown) {
@@ -165,6 +165,11 @@ export function ProduitForm() {
       </div>
 
       <form onSubmit={handleSubmit}>
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {isEdit
+            ? 'Après modification, ce produit repasse en attente de validation et ne pourra plus être utilisé avant validation.'
+            : 'Le nouveau produit sera en attente de validation et ne pourra être utilisé qu\'après validation.'}
+        </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
             <Card className="border-0 shadow-sm">

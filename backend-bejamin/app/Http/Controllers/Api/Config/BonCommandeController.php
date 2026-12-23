@@ -14,6 +14,7 @@ use App\Models\Utilisateur;
 use App\Jobs\EnvoyerAlerteReception;
 use App\Jobs\EnvoyerAlertePrixBonCommande;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -146,12 +147,18 @@ class BonCommandeController extends Controller
                 'id_devise' => 'nullable|exists:devises,id',
                 'commentaire' => 'nullable|string',
                 'lignes' => 'required|array|min:1',
-                'lignes.*.id_produit' => 'required|exists:produits,id',
+                'lignes.*.id_produit' => [
+                    'required',
+                    Rule::exists('produits', 'id')->where(fn ($q) => $q
+                        ->where('statut_validation', 'VALIDÉ')
+                        ->whereNull('deleted_at')),
+                ],
                 'lignes.*.quantite_commandee' => 'required|numeric|min:0.001',
                 'lignes.*.prix_unitaire_ht' => 'required|numeric|min:0',
                 'lignes.*.id_devise' => 'required|exists:devises,id',
             ], [
                 'numero_commande.regex' => 'Le numéro doit respecter le format FOURNISSEUR/SEMAINE/MM/YYYY (ex: AIRFRANCE/036/08/2026)',
+                'lignes.*.id_produit.exists' => 'Le produit sélectionné doit être validé avant utilisation.',
             ]);
 
             DB::beginTransaction();

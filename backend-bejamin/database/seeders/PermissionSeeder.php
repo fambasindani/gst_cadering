@@ -97,6 +97,7 @@ class PermissionSeeder extends Seeder
             ['nom' => 'Créer un produit', 'code' => 'config:produits:create'],
             ['nom' => 'Modifier un produit', 'code' => 'config:produits:update'],
             ['nom' => 'Supprimer un produit', 'code' => 'config:produits:delete'],
+            ['nom' => 'Valider un produit', 'code' => 'config:produits:validate'],
 
             // ============================================================
             // CONFIG - Historique Prix

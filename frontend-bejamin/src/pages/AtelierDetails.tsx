@@ -10,6 +10,7 @@ import type { AtelierTracabilite } from '../types/atelier';
 import { ArrowLeft, Factory, Calendar, User, Thermometer, Clock, Hash, Edit3, Trash2 } from 'lucide-react';
 import { ConfirmModal } from '../components/ui/confirm-modal';
 import { cn } from '../lib/utils';
+import { formatNumber } from '../lib/format';
 
 export function AtelierDetails() {
   const navigate = useNavigate();
@@ -178,7 +179,7 @@ export function AtelierDetails() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <InfoItem icon={Hash} label="Quantité" value={data.quantite} />
+            <InfoItem icon={Hash} label="Quantité" value={data.quantite != null ? formatNumber(data.quantite) : null} />
             <InfoItem icon={Hash} label="Numéro de lot" value={data.lot?.numero_lot} mono />
             <InfoItem icon={Hash} label="Produit" value={data.lot?.produit?.nom} />
             <InfoItem icon={Hash} label="Code article" value={data.lot?.produit?.code_article} mono />
@@ -196,11 +197,11 @@ export function AtelierDetails() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <InfoItem icon={Thermometer} label="Température atelier" value={data.temperature_atelier} suffix=" °C" />
+            <InfoItem icon={Thermometer} label="Température atelier" value={data.temperature_atelier != null ? formatNumber(data.temperature_atelier) : null} suffix=" °C" />
             <InfoItem icon={Clock} label="Heure début" value={data.heure_debut || '-'} />
-            <InfoItem icon={Thermometer} label="Température surface début" value={data.temperature_surface_debut} suffix=" °C" />
+            <InfoItem icon={Thermometer} label="Température surface début" value={data.temperature_surface_debut != null ? formatNumber(data.temperature_surface_debut) : null} suffix=" °C" />
             <InfoItem icon={Clock} label="Heure fin" value={data.heure_fin || '-'} />
-            <InfoItem icon={Thermometer} label="Température surface fin" value={data.temperature_surface_fin} suffix=" °C" />
+            <InfoItem icon={Thermometer} label="Température surface fin" value={data.temperature_surface_fin != null ? formatNumber(data.temperature_surface_fin) : null} suffix=" °C" />
           </CardContent>
         </Card>
 

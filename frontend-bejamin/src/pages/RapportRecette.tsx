@@ -14,7 +14,7 @@ import { DeviseSelect } from '../components/ui/DeviseSelect';
 import type { EntreeRecette, FicheTechnique } from '../types/fiche-technique';
 import { Search, RefreshCw, FileText, DollarSign, Repeat, Download, Loader2 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatNumber } from '../lib/format';
 
 const formatDate = (d: string) =>
   d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-';
@@ -204,7 +204,7 @@ export function RapportRecette() {
               </div>
               <div>
                 <p className="text-xs text-gray-500 font-medium">Portions (passagers, page)</p>
-                <p className="text-xl font-bold text-gray-900">{totalPortions}</p>
+                <p className="text-xl font-bold text-gray-900">{formatNumber(totalPortions)}</p>
               </div>
             </div>
           </CardContent>
@@ -281,7 +281,7 @@ export function RapportRecette() {
                         <td className="px-4 py-3 font-medium text-gray-900">
                           {r.fiche_technique?.code ? `[${r.fiche_technique.code}] ` : ''}{r.fiche_technique?.nom || '-'}
                         </td>
-                        <td className="px-4 py-3 text-right font-mono text-gray-700">{r.nombre_portions ?? 0}</td>
+                        <td className="px-4 py-3 text-right font-mono text-gray-700">{formatNumber(r.nombre_portions ?? 0)}</td>
                         <td className="px-4 py-3 text-right font-mono font-medium text-gray-900">
                           {fmtCout(cout)}
                         </td>

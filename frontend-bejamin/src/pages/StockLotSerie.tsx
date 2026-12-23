@@ -12,12 +12,14 @@ import { SlidePanel } from '../components/ui/SlidePanel';
 import { ConfirmModal } from '../components/ui/confirm-modal';
 import { useToast } from '../hooks/useToast';
 import { useAuthStore } from '../store/authStore';
+import { isAdminRole as isAdminRoleCheck } from '../hooks/useIsAdmin';
 import { lotService } from '../services/lot';
 import type { Lot } from '../types/lot';
 import {
-  Search, RefreshCw, Package, CheckCircle, XCircle, Eye, Barcode, Calendar, Plus, Trash2,
+  Search, RefreshCw, Package, CheckCircle, XCircle, Eye, Barcode, Calendar, Plus, Trash2, Pencil,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { formatNumber } from '../lib/format';
 
 const validationConfig: Record<string, { label: string; color: string }> = {
   'BROUILLON': { label: 'En attente', color: 'bg-gray-100 text-gray-700 border border-gray-300' },
@@ -42,7 +44,7 @@ export function StockLotSerie() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const authUser = useAuthStore(s => s.user);
-  const isAdminRole = authUser?.role?.nom === 'ADMIN' || authUser?.role?.nom === 'Super Admin';
+  const isAdminRole = isAdminRoleCheck(authUser?.role?.nom);
   const canDelete = isAdminRole || (authUser?.permissions?.includes('config:lots:delete') ?? false);
 
   const [peremptionProche, setPeremptionProche] = useState(searchParams.get('peremption_proche') === '1');
@@ -288,7 +290,7 @@ export function StockLotSerie() {
                             {l.magasin?.nom || '-'}
                           </TableCell>
                           <TableCell className="text-right font-mono text-sm font-medium text-gray-900">
-                            {l.quantite_disponible}
+                            {formatNumber(l.quantite_disponible)}
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1.5">
@@ -321,6 +323,12 @@ export function StockLotSerie() {
                                 <Button variant="ghost" size="sm"
                                   className="h-8 w-8 p-0 text-gray-600 hover:text-gray-700 hover:bg-gray-100 rounded-lg" title="Voir QR">
                                   <Barcode className="w-4 h-4" />
+                                </Button>
+                              )}
+                              {(isAdminRole || l.statut_validation === 'EN ATTENTE') && (
+                                <Button variant="ghost" size="sm" onClick={() => navigate(`/stock/lot-serie/${l.id}/modifier`)}
+                                  className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg" title="Modifier">
+                                  <Pencil className="w-4 h-4" />
                                 </Button>
                               )}
                               {l.statut_validation === 'EN ATTENTE' && (
@@ -417,11 +425,11 @@ function LotViewSlide({ isOpen, onClose, lot }: { isOpen: boolean; onClose: () =
           </div>
           <div>
             <span className="text-white/60">Quantité reçue :</span>
-            <p className="font-medium mt-0.5">{lot.quantite_recue}</p>
+            <p className="font-medium mt-0.5">{formatNumber(lot.quantite_recue)}</p>
           </div>
           <div>
             <span className="text-white/60">Quantité disponible :</span>
-            <p className="font-medium mt-0.5">{lot.quantite_disponible}</p>
+            <p className="font-medium mt-0.5">{formatNumber(lot.quantite_disponible)}</p>
           </div>
           <div>
             <span className="text-white/60">Date réception :</span>
