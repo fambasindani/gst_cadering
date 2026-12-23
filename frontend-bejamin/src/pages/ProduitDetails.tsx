@@ -12,7 +12,6 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '../components/ui/select';
 import { SlidePanel } from '../components/ui/SlidePanel';
-import { Modal } from '../components/ui/modal';
 import { ConfirmModal } from '../components/ui/confirm-modal';
 import { produitService } from '../services/produit';
 import { useToast } from '../hooks/useToast';
@@ -645,60 +644,60 @@ export function ProduitDetails() {
         </SlidePanel>
       </div>
 
-      <Modal
+      <SlidePanel
         isOpen={!!detailPrix}
         onClose={() => setDetailPrix(null)}
         title="Détail du prix"
-        description={produit?.nom || ''}
-        maxWidth="md"
+        subtitle={produit?.nom || ''}
+        width="md"
       >
         {detailPrix && (
-          <dl className="space-y-3">
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-sm text-gray-500">Prix d'achat HT</dt>
-              <dd className="text-sm font-bold text-gray-900 font-mono">
+          <dl className="space-y-4">
+            <div className="flex items-start justify-between gap-4 border-b border-royal-700/60 pb-3">
+              <dt className="text-sm text-white/60">Prix d'achat HT</dt>
+              <dd className="text-sm font-bold text-white font-mono">
                 {formatCurrency(detailPrix.prix_achat_ht, detailPrix.devise?.code)}
               </dd>
             </div>
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-sm text-gray-500">Devise</dt>
-              <dd className="text-sm font-medium text-gray-800">
+            <div className="flex items-start justify-between gap-4 border-b border-royal-700/60 pb-3">
+              <dt className="text-sm text-white/60">Devise</dt>
+              <dd className="text-sm font-medium text-white">
                 {detailPrix.devise ? `${detailPrix.devise.nom} (${detailPrix.devise.code})` : '-'}
               </dd>
             </div>
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-sm text-gray-500">Date d'application</dt>
-              <dd className="text-sm font-medium text-gray-800">
+            <div className="flex items-start justify-between gap-4 border-b border-royal-700/60 pb-3">
+              <dt className="text-sm text-white/60">Date d'application</dt>
+              <dd className="text-sm font-medium text-white">
                 {detailPrix.date_application ? new Date(detailPrix.date_application).toLocaleDateString('fr-FR') : '-'}
               </dd>
             </div>
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-sm text-gray-500">Commentaire</dt>
-              <dd className="text-sm text-gray-800 text-right">{detailPrix.commentaire || '—'}</dd>
+            <div className="flex items-start justify-between gap-4 border-b border-royal-700/60 pb-3">
+              <dt className="text-sm text-white/60">Commentaire</dt>
+              <dd className="text-sm text-white text-right">{detailPrix.commentaire || '—'}</dd>
             </div>
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-sm text-gray-500">Enregistré par</dt>
-              <dd className="text-sm font-medium text-gray-800">
+            <div className="flex items-start justify-between gap-4 border-b border-royal-700/60 pb-3">
+              <dt className="text-sm text-white/60">Enregistré par</dt>
+              <dd className="text-sm font-medium text-white">
                 {detailPrix.utilisateur ? `${detailPrix.utilisateur.prenom ?? ''} ${detailPrix.utilisateur.nom ?? ''}`.trim() : '-'}
               </dd>
             </div>
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-sm text-gray-500">Créé le</dt>
-              <dd className="text-sm text-gray-800">
+            <div className="flex items-start justify-between gap-4 border-b border-royal-700/60 pb-3">
+              <dt className="text-sm text-white/60">Créé le</dt>
+              <dd className="text-sm text-white">
                 {detailPrix.created_at ? new Date(detailPrix.created_at).toLocaleString('fr-FR') : '-'}
               </dd>
             </div>
             {detailPrix.updated_at && detailPrix.updated_at !== detailPrix.created_at && (
               <div className="flex items-start justify-between gap-4">
-                <dt className="text-sm text-gray-500">Modifié le</dt>
-                <dd className="text-sm text-gray-800">
+                <dt className="text-sm text-white/60">Modifié le</dt>
+                <dd className="text-sm text-white">
                   {new Date(detailPrix.updated_at).toLocaleString('fr-FR')}
                 </dd>
               </div>
             )}
           </dl>
         )}
-      </Modal>
+      </SlidePanel>
 
       <ConfirmModal
         isOpen={!!deletePrixTarget}
