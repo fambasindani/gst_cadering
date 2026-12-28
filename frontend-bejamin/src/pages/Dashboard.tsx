@@ -298,7 +298,15 @@ export function Dashboard() {
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={data.evolution_commandes} barSize={32}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="mois" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                  <XAxis
+                    dataKey="mois"
+                    interval={0}
+                    tickMargin={6}
+                    height={data.evolution_commandes.length > 6 ? 55 : 30}
+                    tick={{ fontSize: 10, fill: '#64748b', angle: data.evolution_commandes.length > 6 ? -30 : 0, textAnchor: data.evolution_commandes.length > 6 ? 'end' : 'middle' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
                   <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} width={28} />
                   <Tooltip
                     cursor={{ fill: 'rgba(37, 99, 235, 0.06)' }}

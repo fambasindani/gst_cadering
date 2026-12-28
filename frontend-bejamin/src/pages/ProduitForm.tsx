@@ -7,6 +7,7 @@ import { Label } from '../components/ui/label';
 import { Checkbox } from '../components/ui/checkbox';
 import { Card, CardContent } from '../components/ui/card';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
+import { ConfirmModal } from '../components/ui/confirm-modal';
 import { useToast } from '../hooks/useToast';
 import { produitService } from '../services/produit';
 import { BarcodeScanner } from '../components/ui/barcode-scanner';
@@ -26,6 +27,7 @@ export function ProduitForm() {
 
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [scannerOpen, setScannerOpen] = useState(false);
 
@@ -100,8 +102,12 @@ export function ProduitForm() {
 
   const codePreview = values.nom ? generateCodePreview(values.nom) : '';
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setConfirmOpen(true);
+  };
+
+  const handleConfirmSave = async () => {
     setSaving(true);
     setFieldErrors({});
     try {
@@ -117,8 +123,10 @@ export function ProduitForm() {
         const res = await produitService.create(payload as never);
         toast(res.message || 'Produit créé avec succès. En attente de validation.', 'success');
       }
+      setConfirmOpen(false);
       navigate('/produits');
     } catch (err: unknown) {
+      setConfirmOpen(false);
       const error = err as { errors?: Record<string, string[]>; message?: string };
       if (error.errors) {
         const flat: Record<string, string> = {};
@@ -391,6 +399,19 @@ export function ProduitForm() {
 
       <BarcodeScanner isOpen={scannerOpen} onClose={() => setScannerOpen(false)}
         onScan={(code) => { set('code_barre', code); setScannerOpen(false); }} />
+
+      <ConfirmModal
+        isOpen={confirmOpen}
+        onClose={() => { if (!saving) setConfirmOpen(false); }}
+        onConfirm={handleConfirmSave}
+        title={isEdit ? 'Enregistrer les modifications' : 'Créer le produit'}
+        message={isEdit
+          ? `Confirmer l'enregistrement des modifications du produit "${values.nom}" ?`
+          : `Confirmer l'ajout du produit "${values.nom}" ? Il sera créé en attente de validation.`}
+        confirmLabel={isEdit ? 'Enregistrer' : 'Créer'}
+        variant="warning"
+        loading={saving}
+      />
     </div>
   );
 }

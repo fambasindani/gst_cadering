@@ -88,7 +88,7 @@ export function RapportStock() {
     { key: 'numero', label: 'N°', width: '4%', align: 'right', render: (r) => r.numero },
     { key: 'designation', label: 'Désignation', width: '15%', render: (r) => r.designation },
     { key: 'unite', label: 'Unit', width: '4%', render: (r) => r.unite },
-    { key: 'prix', label: 'Prix unit', width: '7%', align: 'right', render: (r) => formatMoney(Number(r.prix_unitaire), deviseCode) },
+    { key: 'prix', label: 'Prix unit', width: '7%', align: 'right', render: (r) => r.prix_unitaire ? formatMoney(Number(r.prix_unitaire), deviseCode) : '' },
     { key: 'qte_initiale', label: 'Qté In.', width: '6%', align: 'right', render: (r) => formatNumber(Number(r.qte_initiale)) },
     { key: 'valeur_initiale', label: devise === 'CDF' ? 'Valeur (CDF)' : 'Valeur', width: '9%', align: 'right', render: (r) => r.valeur_initiale },
     { key: 'qte_entree', label: 'Qté Ent.', width: '6%', align: 'right', render: (r) => formatNumber(Number(r.qte_entree)) },
@@ -99,22 +99,68 @@ export function RapportStock() {
     { key: 'valeur_finale', label: devise === 'CDF' ? 'Valeur (CDF)' : 'Valeur', width: '9%', align: 'right', render: (r) => r.valeur_finale },
   ];
 
-  const pdfRows = lignes.map((l) => ({
-    numero: String(l.numero),
-    designation: l.designation,
-    categorie: l.categorie ?? '',
-    unite: l.unite,
-    devise: l.devise,
-    prix_unitaire: String(l.prix_unitaire),
-    qte_initiale: String(l.qte_initiale),
-    valeur_initiale: fmt(Number(l.valeur_initiale)),
-    qte_entree: String(l.qte_entree),
-    valeur_entree: fmt(Number(l.valeur_entree)),
-    qte_sortie: String(l.qte_sortie),
-    valeur_sortie: fmt(Number(l.valeur_sortie)),
-    qte_finale: String(l.qte_finale),
-    valeur_finale: fmt(Number(l.valeur_finale)),
-  }));
+  const pdfRows: Record<string, string>[] = [];
+  let currentCategorie: string | null = null;
+  const totaux = { qi: 0, vi: 0, qe: 0, ve: 0, qs: 0, vs: 0, qf: 0, vf: 0 };
+
+  const ajouterSousTotal = () => {
+    if (currentCategorie === null) return;
+    pdfRows.push({
+      numero: '',
+      designation: `Sous-total ${currentCategorie || 'Non classé'}`,
+      categorie: currentCategorie,
+      unite: '',
+      devise: '',
+      prix_unitaire: '',
+      qte_initiale: String(totaux.qi),
+      valeur_initiale: fmt(totaux.vi),
+      qte_entree: String(totaux.qe),
+      valeur_entree: fmt(totaux.ve),
+      qte_sortie: String(totaux.qs),
+      valeur_sortie: fmt(totaux.vs),
+      qte_finale: String(totaux.qf),
+      valeur_finale: fmt(totaux.vf),
+      _subtotal: '1',
+    });
+  };
+
+  for (const l of lignes) {
+    const cat = l.categorie ?? '';
+    if (currentCategorie !== null && cat !== currentCategorie) {
+      ajouterSousTotal();
+      totaux.qi = 0; totaux.vi = 0; totaux.qe = 0; totaux.ve = 0;
+      totaux.qs = 0; totaux.vs = 0; totaux.qf = 0; totaux.vf = 0;
+    }
+    currentCategorie = cat;
+
+    const row = {
+      numero: String(l.numero),
+      designation: l.designation,
+      categorie: cat,
+      unite: l.unite,
+      devise: l.devise,
+      prix_unitaire: String(l.prix_unitaire),
+      qte_initiale: String(l.qte_initiale),
+      valeur_initiale: fmt(Number(l.valeur_initiale)),
+      qte_entree: String(l.qte_entree),
+      valeur_entree: fmt(Number(l.valeur_entree)),
+      qte_sortie: String(l.qte_sortie),
+      valeur_sortie: fmt(Number(l.valeur_sortie)),
+      qte_finale: String(l.qte_finale),
+      valeur_finale: fmt(Number(l.valeur_finale)),
+    };
+    pdfRows.push(row);
+
+    totaux.qi += Number(l.qte_initiale) || 0;
+    totaux.vi += Number(l.valeur_initiale) || 0;
+    totaux.qe += Number(l.qte_entree) || 0;
+    totaux.ve += Number(l.valeur_entree) || 0;
+    totaux.qs += Number(l.qte_sortie) || 0;
+    totaux.vs += Number(l.valeur_sortie) || 0;
+    totaux.qf += Number(l.qte_finale) || 0;
+    totaux.vf += Number(l.valeur_finale) || 0;
+  }
+  ajouterSousTotal();
 
   // Récapitulatif des valeurs par catégorie (Food / Lessiviel / Total) pour le PDF
   const sumVal = (rows: typeof lignes, field: 'valeur_initiale' | 'valeur_entree' | 'valeur_sortie' | 'valeur_finale') =>

@@ -19,6 +19,12 @@ import {
 import { cn } from '../lib/utils';
 import { formatCurrency, formatNumber } from '../lib/format';
 
+const statutConfig: Record<string, { label: string; className: string }> = {
+  'VALIDÉ': { label: 'Validé', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  'EN ATTENTE': { label: 'En attente', className: 'bg-amber-50 text-amber-700 border-amber-200' },
+  'REJETÉ': { label: 'Rejeté', className: 'bg-red-50 text-red-700 border-red-200' },
+};
+
 export function StockMouvementProduitDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -65,12 +71,14 @@ export function StockMouvementProduitDetails() {
     setSearchParams(params);
   };
 
-  const totalEntrees = mouvements
+  const mouvementsNonRejetes = mouvements.filter((m) => m.statut_validation !== 'REJETÉ');
+  const totalEntrees = mouvementsNonRejetes
     .filter((m) => m.type_mouvement?.sens === 1)
     .reduce((sum, m) => sum + m.quantite, 0);
-  const totalSorties = mouvements
+  const totalSorties = mouvementsNonRejetes
     .filter((m) => m.type_mouvement?.sens === -1)
     .reduce((sum, m) => sum + m.quantite, 0);
+  const nbRejetes = mouvements.filter((m) => m.statut_validation === 'REJETÉ').length;
 
   if (loading) {
     return (
@@ -152,13 +160,18 @@ export function StockMouvementProduitDetails() {
                     </span>
                   ) : null}
                 </CardTitle>
-                <div className="flex items-center gap-3 text-sm">
+                <div className="flex items-center gap-3 text-sm flex-wrap">
                   <span className="flex items-center gap-1.5 text-emerald-700 font-medium">
                     <ArrowDownCircle className="w-4 h-4" /> Entrées: <strong>{formatNumber(totalEntrees)}</strong>
                   </span>
                   <span className="flex items-center gap-1.5 text-red-600 font-medium">
                     <ArrowUpCircle className="w-4 h-4" /> Sorties: <strong>{formatNumber(totalSorties)}</strong>
                   </span>
+                  {nbRejetes > 0 && (
+                    <span className="flex items-center gap-1.5 text-gray-500 font-medium">
+                      Rejetés: <strong>{nbRejetes}</strong>
+                    </span>
+                  )}
                 </div>
               </div>
             </CardHeader>
@@ -176,15 +189,20 @@ export function StockMouvementProduitDetails() {
                         <TableHead className="hidden md:table-cell font-semibold text-gray-600">Magasin</TableHead>
                         <TableHead className="hidden lg:table-cell font-semibold text-gray-600">Partenaire</TableHead>
                         <TableHead className="text-right font-semibold text-gray-600">Quantité</TableHead>
-                        <TableHead className="hidden md:table-cell font-semibold text-gray-600">Statut</TableHead>
+                        <TableHead className="font-semibold text-gray-600">Statut</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {mouvements.map((m, i) => {
                         const sens = m.type_mouvement?.sens ?? 1;
                         const isEntree = sens === 1;
+                        const isRejete = m.statut_validation === 'REJETÉ';
+                        const statut = statutConfig[m.statut_validation] || {
+                          label: m.statut_validation,
+                          className: 'bg-gray-50 text-gray-600 border-gray-200',
+                        };
                         return (
-                          <TableRow key={m.id} className={cn(i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50')}>
+                          <TableRow key={m.id} className={cn(isRejete ? 'bg-red-50/40' : (i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'))}>
                             <TableCell className="text-sm text-gray-700">
                               {m.date_mouvement ? new Date(m.date_mouvement).toLocaleDateString('fr-FR') : '-'}
                             </TableCell>
@@ -202,10 +220,14 @@ export function StockMouvementProduitDetails() {
                             <TableCell className="hidden lg:table-cell text-sm text-gray-600">
                               {m.partenaire?.nom || (isEntree ? m.lot?.partenaire?.nom : null) || '-'}
                             </TableCell>
-                            <TableCell className={cn('text-right font-mono text-sm font-semibold', isEntree ? 'text-emerald-700' : 'text-red-600')}>
+                            <TableCell className={cn('text-right font-mono text-sm font-semibold', isRejete ? 'text-gray-400 line-through' : (isEntree ? 'text-emerald-700' : 'text-red-600'))}>
                               {isEntree ? '+' : '-'}{formatNumber(m.quantite)}
                             </TableCell>
-                            <TableCell className="hidden md:table-cell text-sm text-gray-600">{m.statut_validation}</TableCell>
+                            <TableCell>
+                              <Badge className={cn('border text-xs font-medium', statut.className)}>
+                                {statut.label}
+                              </Badge>
+                            </TableCell>
                           </TableRow>
                         );
                       })}

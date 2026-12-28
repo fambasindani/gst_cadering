@@ -33,9 +33,9 @@ class MouvementStockController extends Controller
             $sens = $request->input('sens');
 
             $query = MouvementStock::with([
-                'lot.produit',
-                'lot.magasin',
-                'lot.partenaire',
+                'lot' => function ($q) {
+                    $q->withTrashed()->with(['produit', 'magasin', 'partenaire']);
+                },
                 'typeMouvement',
                 'partenaire',
                 'magasin',
@@ -57,7 +57,7 @@ class MouvementStockController extends Controller
 
             if ($produitId) {
                 $query->whereHas('lot', function($q) use ($produitId) {
-                    $q->where('id_produit', $produitId);
+                    $q->withTrashed()->where('id_produit', $produitId);
                 });
             }
 
@@ -67,7 +67,7 @@ class MouvementStockController extends Controller
 
             if ($magasinId) {
                 $query->whereHas('lot', function($q) use ($magasinId) {
-                    $q->where('id_magasin', $magasinId);
+                    $q->withTrashed()->where('id_magasin', $magasinId);
                 });
             }
 
