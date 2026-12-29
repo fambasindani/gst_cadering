@@ -1,6 +1,7 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import { formatNumber } from '../../lib/format';
+import { sortAlpha } from '../../lib/sort';
 import type { PeriodeInventaire, Ajustement } from '../../types/validation';
 
 function formatDate(dateStr: string | null | undefined): string {
@@ -59,6 +60,7 @@ interface Props {
 }
 
 export function AjustementsPDF({ periode, data, totalEcart }: Props) {
+  const sortedData = sortAlpha(data, (aj) => aj.produit);
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -102,7 +104,7 @@ export function AjustementsPDF({ periode, data, totalEcart }: Props) {
             <Text style={[styles.th, styles.thPhysique]}>Stock physique</Text>
             <Text style={[styles.th, styles.thEcart]}>Écart</Text>
           </View>
-          {data.map((aj, i) => (
+          {sortedData.map((aj, i) => (
             <View key={i} style={[styles.tr, i % 2 === 1 ? styles.trAlt : {}]}>
               <Text style={[styles.td, styles.tdProduit]}>{aj.produit}</Text>
               <Text style={[styles.tdRight, styles.tdTheorique]}>{formatNumber(aj.stock_theorique)}</Text>

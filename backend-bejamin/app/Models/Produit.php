@@ -164,7 +164,7 @@ class Produit extends Model
             ->groupBy('id_magasin')
             ->pluck('stock', 'id_magasin');
 
-        $total = (int) $parMagasin->sum();
+        $total = (float) $parMagasin->sum();
         $seuilGlobal = (int) ($this->seuil_alerte ?? 0);
 
         if ($seuilGlobal > 0 && $total > 0 && $total <= $seuilGlobal) {
@@ -178,7 +178,7 @@ class Produit extends Model
         }
 
         foreach ($this->seuilsMagasin()->with('magasin')->get() as $sm) {
-            $stock = (int) ($parMagasin[$sm->id_magasin] ?? 0);
+            $stock = (float) ($parMagasin[$sm->id_magasin] ?? 0);
             if ($sm->seuil_alerte > 0 && $stock > 0 && $stock <= $sm->seuil_alerte) {
                 $alertes[] = [
                     'type' => 'magasin',

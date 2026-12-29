@@ -99,18 +99,23 @@ class DashboardController extends Controller
             $totalClients = $clientsAeriens + $clientsNonAeriens;
 
             // 1.9 Nombre de fournisseurs
-            $fournisseurs = Partenaire::where('type', 'fournisseur')
-                ->orWhere('type', 'both')
-                ->where('actif', true)
+            $fournisseurs = Partenaire::where('actif', true)
+                ->where(function ($q) {
+                    $q->where('type', 'fournisseur')->orWhere('type', 'both');
+                })
                 ->count();
 
             // 1.10 Stock total (quantité) à la fin de la période
             $stockTotal = array_sum(array_column($stockLots, 'stock'));
 
             // 1.11 Valeur totale du stock à la fin de la période
-            $valeurStock = array_sum(array_map(function($info) {
-                return $info['stock'] * $info['prix'];
-            }, $stockLots));
+            // Valorisation exacte : somme(quantité en stock × prix réel du lot),
+            // identique au Rapport de stock, au Rapport d'achat et au Rapport de sortie.
+            $valeurStock = 0;
+            foreach ($stockLots as $info) {
+                $valeurStock += $info['stock'] * $info['prix'];
+            }
+            $valeurStock = round($valeurStock, 3);
 
             // 1.12 Nombre de retours en attente sur la période
             $retoursEnAttente = Retour::where('statut_validation', 'EN ATTENTE')
@@ -122,14 +127,23 @@ class DashboardController extends Controller
             $lotsPeremptionProche = $lotsPerimesProches->count();
 
             // ============================================================
-            // 2. ÉVOLUTION DES COMMANDES (Derniers 6 mois)
+            // 2. ÉVOLUTION DES COMMANDES (par année, indépendante du mois sélectionné)
             // ============================================================
+            $anneeEvolution = $request->input('annee');
+            if ($anneeEvolution && is_numeric($anneeEvolution)) {
+                $dateDebutEvolution = Carbon::create((int) $anneeEvolution, 1, 1)->startOfDay();
+                $dateFinEvolution = Carbon::create((int) $anneeEvolution, 12, 31)->endOfDay();
+            } else {
+                $dateDebutEvolution = $dateDebut;
+                $dateFinEvolution = $dateFin;
+            }
+
             $evolutionCommandes = BonCommande::select(
                     DB::raw('MONTH(date_commande) as mois'),
                     DB::raw('YEAR(date_commande) as annee'),
                     DB::raw('COUNT(*) as total')
                 )
-                ->whereBetween('date_commande', [$dateDebut, $dateFin])
+                ->whereBetween('date_commande', [$dateDebutEvolution, $dateFinEvolution])
                 ->groupBy(DB::raw('YEAR(date_commande)'), DB::raw('MONTH(date_commande)'))
                 ->orderBy('annee', 'asc')
                 ->orderBy('mois', 'asc')
@@ -145,18 +159,21 @@ class DashboardController extends Controller
             // ============================================================
             // 3. TOP PRODUITS LES PLUS VENDUS (Derniers 6 mois)
             // ============================================================
-            $topProduits = LigneCommande::select(
+            // Valorisation identique au Rapport d'achat : quantités entrées × prix réel du lot
+            $topProduits = MouvementStock::select(
                     'produits.id',
                     'produits.nom',
-                    DB::raw('SUM(ligne_commande.quantite_recue) as total_vendu'),
-                    DB::raw('SUM(ligne_commande.quantite_recue * ligne_commande.prix_unitaire_ht) as total_valeur')
+                    DB::raw('SUM(mouvement_stock.quantite) as total_vendu'),
+                    DB::raw('SUM(mouvement_stock.quantite * COALESCE(lots.prix_achat_ht_unitaire, 0)) as total_valeur')
                 )
-                ->join('produits', 'ligne_commande.id_produit', '=', 'produits.id')
-                ->join('bon_commande', 'ligne_commande.id_bon_commande', '=', 'bon_commande.id')
-                ->where('bon_commande.statut', 'REÇU')
-                ->where('bon_commande.statut_validation', '!=', 'REJETÉ')
-                ->whereNull('bon_commande.deleted_at')
-                ->whereBetween('bon_commande.date_commande', [$dateDebut, $dateFin])
+                ->join('lots', 'mouvement_stock.id_lot', '=', 'lots.id')
+                ->join('produits', 'lots.id_produit', '=', 'produits.id')
+                ->where('mouvement_stock.id_type_mouvement', 1) // Entrée (réception / achat)
+                ->where('mouvement_stock.statut_validation', 'VALIDÉ')
+                ->whereNull('mouvement_stock.deleted_at')
+                ->whereNull('lots.deleted_at')
+                ->whereNull('produits.deleted_at')
+                ->whereBetween('mouvement_stock.date_mouvement', [$dateDebut, $dateFin])
                 ->groupBy('produits.id', 'produits.nom')
                 ->orderBy('total_valeur', 'desc')
                 ->limit(10)
@@ -187,23 +204,50 @@ class DashboardController extends Controller
             // ============================================================
             // 4. TOP FOURNISSEURS (par nombre de bons de commande => produits les plus consommés)
             // ============================================================
-            $topFournisseurs = Partenaire::select(
-                    'partenaires.id',
-                    'partenaires.nom',
-                    DB::raw('COUNT(bon_commande.id) as total_commandes'),
-                    DB::raw('SUM(bon_commande.montant_total_ht) as total_montant')
-                )
-                ->leftJoin('bon_commande', 'partenaires.id', '=', 'bon_commande.id_partenaire')
-                ->whereIn('partenaires.type', ['fournisseur', 'both'])
-                ->where('bon_commande.statut', 'REÇU')
-                ->where('bon_commande.statut_validation', '!=', 'REJETÉ')
-                ->whereNull('bon_commande.deleted_at')
-                ->whereBetween('bon_commande.date_commande', [$dateDebut, $dateFin])
-                ->groupBy('partenaires.id', 'partenaires.nom')
-                ->orderBy('total_montant', 'desc')
-                ->orderBy('total_commandes', 'desc')
-                ->limit(5)
-                ->get();
+            // Montant calculé comme le Rapport fournisseur : prix de réception
+            // (mouvement_stock + lot), avec repli quantité reçue × prix unitaire.
+            $topFournisseurs = Partenaire::whereIn('type', ['fournisseur', 'both'])
+                ->whereHas('bonCommandes', function ($q) use ($dateDebut, $dateFin) {
+                    $q->whereIn('statut', ['REÇU', 'REÇU PARTIELLEMENT'])
+                      ->where('statut_validation', '!=', 'REJETÉ')
+                      ->whereBetween('date_commande', [$dateDebut, $dateFin]);
+                })
+                ->get()
+                ->map(function ($fournisseur) use ($dateDebut, $dateFin) {
+                    $bons = $fournisseur->bonCommandes()
+                        ->with('lignes')
+                        ->whereIn('statut', ['REÇU', 'REÇU PARTIELLEMENT'])
+                        ->where('statut_validation', '!=', 'REJETÉ')
+                        ->whereBetween('date_commande', [$dateDebut, $dateFin])
+                        ->get();
+                    $montantTotal = 0;
+                    foreach ($bons as $bon) {
+                        foreach ($bon->lignes as $ligne) {
+                            $mouvements = MouvementStock::where('reference_document', $bon->numero_commande)
+                                ->where('id_type_mouvement', 1)
+                                ->where('statut_validation', 'VALIDÉ')
+                                ->whereHas('lot', fn($q) => $q->where('id_produit', $ligne->id_produit))
+                                ->with('lot')
+                                ->get();
+                            if ($mouvements->isNotEmpty()) {
+                                foreach ($mouvements as $m) {
+                                    $montantTotal += $m->quantite * (float) ($m->lot->prix_achat_ht_unitaire ?? $ligne->prix_unitaire_ht);
+                                }
+                            } else {
+                                $montantTotal += (float) $ligne->quantite_recue * (float) ($ligne->prix_unitaire_ht ?? 0);
+                            }
+                        }
+                    }
+                    return (object) [
+                        'id' => $fournisseur->id,
+                        'nom' => $fournisseur->nom,
+                        'total_commandes' => $bons->count(),
+                        'total_montant' => round($montantTotal, 3),
+                    ];
+                })
+                ->sortByDesc(fn($f) => $f->total_montant)
+                ->take(5)
+                ->values();
 
             // ============================================================
             // 5. ALERTES - Produits en stock bas
@@ -223,7 +267,7 @@ class DashboardController extends Controller
                     // Alertes par magasin (stock du magasin vs seuil spécifique)
                     $magasinsAlerte = [];
                     foreach ($produit->seuilsMagasin as $sm) {
-                        $stockMagasin = (int) ($parMagasin[$sm->id_magasin] ?? 0);
+                        $stockMagasin = (float) ($parMagasin[$sm->id_magasin] ?? 0);
                         if ($sm->seuil_alerte > 0 && $stockMagasin > 0 && $stockMagasin <= $sm->seuil_alerte) {
                             $magasinsAlerte[] = [
                                 'id_magasin' => $sm->id_magasin,
@@ -252,16 +296,30 @@ class DashboardController extends Controller
                 ->values();
 
             // ============================================================
-            // 6. RÉPARTITION PAR CATÉGORIE
+            // 6. RÉPARTITION PAR CATÉGORIE (valeur du stock à la fin de la période)
             // ============================================================
-            $repartitionCategorie = Produit::select(
-                    'categories.nom as categorie',
-                    DB::raw('COUNT(produits.id) as total')
-                )
-                ->join('categories', 'produits.id_categorie', '=', 'categories.id')
-                ->where('produits.actif', true)
-                ->groupBy('categories.nom')
-                ->get();
+            $produitsStock = Produit::with('categorie')
+                ->whereIn('id', array_keys($stockParProduit))
+                ->get(['id', 'id_categorie']);
+            $categorieParProduit = [];
+            foreach ($produitsStock as $p) {
+                $categorieParProduit[$p->id] = $p->categorie->nom ?? 'Non classé';
+            }
+            $repartitionCategorie = collect($stockLots)
+                ->groupBy(fn($info) => $categorieParProduit[$info['id_produit']] ?? 'Non classé')
+                ->map(function ($infos, $categorie) {
+                    $valeur = 0;
+                    foreach ($infos as $info) {
+                        $valeur += $info['stock'] * $info['prix'];
+                    }
+                    return [
+                        'categorie' => $categorie,
+                        'total' => round($valeur, 3),
+                    ];
+                })
+                ->filter(fn($row) => $row['total'] > 0)
+                ->sortByDesc('total')
+                ->values();
 
             // ============================================================
             // 7. TOP 5 VARIATIONS DE PRIX (hausse / baisse des produits)
@@ -575,11 +633,11 @@ class DashboardController extends Controller
             ->get(['id', 'id_produit', 'id_magasin', 'quantite_disponible', 'prix_achat_ht_unitaire'])
             ->each(function($lot) use (&$stock, $ajustements) {
                 $aj = $ajustements->get($lot->id);
-                $dispo = $lot->quantite_disponible
-                    + (int) ($aj->sorties_apres ?? 0)
-                    - (int) ($aj->entrees_apres ?? 0);
+                $dispo = (float) $lot->quantite_disponible
+                    + (float) ($aj->sorties_apres ?? 0)
+                    - (float) ($aj->entrees_apres ?? 0);
 
-                if ($dispo > 0) {
+                if ($dispo > 0.000001) {
                     $stock[$lot->id] = [
                         'id_produit' => $lot->id_produit,
                         'id_magasin' => $lot->id_magasin,

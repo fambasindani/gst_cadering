@@ -2,6 +2,7 @@ import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/render
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import type { EntreeRecette } from '../../types/fiche-technique';
 import { formatCurrency, formatNumber } from '../../lib/format';
+import { sortAlpha } from '../../lib/sort';
 
 const styles = StyleSheet.create({
   page: { padding: 35, fontSize: 9, fontFamily: 'Helvetica' },
@@ -40,6 +41,7 @@ const formatDate = (d: string) =>
   d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-';
 
 export function RapportEntreeRecettePDF({ recettes, devise = 'USD', tauxCdf = null }: { recettes: EntreeRecette[]; devise?: 'USD' | 'CDF'; tauxCdf?: number | null }) {
+  const sortedRecettes = sortAlpha(recettes, (r) => r.fiche_technique?.nom ?? r.partenaire?.nom);
   const totalPortions = recettes.reduce((s, r) => s + (Number(r.nombre_portions) || 0), 0);
   const totalPassages = recettes.reduce((s, r) => s + (Number(r.nombre_passages) || 0), 0);
   const totalCout = recettes.reduce((s, r) => s + (Number(r.fiche_technique?.cout_unitaire) || 0) * (Number(r.nombre_portions) || 0), 0);
@@ -87,7 +89,7 @@ export function RapportEntreeRecettePDF({ recettes, devise = 'USD', tauxCdf = nu
             <Text style={[styles.tableHeaderCell, styles.colPassages]}>Portions</Text>
             <Text style={[styles.tableHeaderCell, styles.colCout]}>Coût total</Text>
           </View>
-          {recettes.map((r, i) => (
+          {sortedRecettes.map((r, i) => (
             <View key={r.id} style={[styles.tableRow, i % 2 === 1 ? styles.tableRowAlt : {}]}>
               <Text style={[styles.tableCell, styles.colId]}>{r.id}</Text>
               <Text style={[styles.tableCell, styles.colDate]}>{formatDate(r.date_production)}</Text>

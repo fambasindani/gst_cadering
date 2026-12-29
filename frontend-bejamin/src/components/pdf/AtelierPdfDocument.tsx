@@ -1,6 +1,7 @@
 import { Image, Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import { formatNumber } from '../../lib/format';
+import { sortAlpha } from '../../lib/sort';
 import type { AtelierTracabilite } from '../../types/atelier';
 
 const styles = StyleSheet.create({
@@ -32,6 +33,7 @@ interface Props {
 }
 
 export function AtelierPdfDocument({ data, type }: Props) {
+  const sortedData = sortAlpha(data, (r) => r.produits_utilises);
   const title = type === 'DRESSAGE'
     ? 'Relevé de températures au Dressage - Traçabilité'
     : 'Relevé de températures au Montage - Traçabilité';
@@ -71,7 +73,7 @@ export function AtelierPdfDocument({ data, type }: Props) {
             <Text style={[styles.tableColHeader, { width: '18%' }]}>Action corrective</Text>
           </View>
 
-          {data.map((row, index) => (
+          {sortedData.map((row, index) => (
             <View style={styles.tableRow} key={index}>
               <Text style={[styles.tableCol, { width: '8%' }]}>{row.utilisateur?.full_name || ''}</Text>
               <Text style={[styles.tableCol, { width: '7%' }]}>{row.code_prestation || ''}</Text>

@@ -145,7 +145,6 @@ subItems: [
       { title: 'Rapport Sortie', path: '/rapports/sortie', permission: 'rapport:stock' },
       { title: 'Rapport Achat', path: '/rapports/achat', permission: 'rapport:stock' },
       { title: 'Rapport Fournisseur', path: '/rapports/fournisseur', permission: 'rapport:stock' },
-      { title: 'Inventaire théorique', path: '/rapports/inventaire-theorique', permission: 'rapport:inventaire', adminOnly: true },
       { title: 'Rupture Stock', path: '/rapports/rupture-stock', permission: 'rapport:stock' },
       { title: 'Stock bas', path: '/rapports/stock-bas' },
       { title: 'Variations de prix', path: '/rapports/variations-prix', permission: 'rapport:stock' },

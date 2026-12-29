@@ -184,8 +184,7 @@ class FicheTechniqueMenuController extends Controller
             foreach ($menu->parties as $partie) {
                 foreach ($partie->items as $item) {
                     if ($item->produit) {
-                        $dernierPrix = $item->produit->getDernierPrixAchat();
-                        $item->produit->prix_unitaire = $dernierPrix->prix_achat_ht ?? 0;
+                        $item->produit->prix_unitaire = $item->produit->getPrixPondereAchat();
                     }
                 }
             }

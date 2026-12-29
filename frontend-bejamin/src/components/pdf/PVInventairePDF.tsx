@@ -1,6 +1,7 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import { formatNumber } from '../../lib/format';
+import { sortAlpha } from '../../lib/sort';
 import type { Inventaire, PeriodeInventaire } from '../../types/validation';
 
 function formatDate(dateStr: string | null | undefined): string {
@@ -79,6 +80,7 @@ interface Props {
 }
 
 export function PVInventairePDF({ periode, data }: Props) {
+  const sortedData = sortAlpha(data, (i) => i.produit?.nom);
   const totalTheorique = data.reduce((s, i) => s + (i.stock_theorique || 0), 0);
   const totalPhysique = data.reduce((s, i) => s + (i.stock_physique_compte || 0), 0);
   const totalEcart = data.reduce((s, i) => s + ((i.ecart_saisie ?? i.ecart) || 0), 0);
@@ -137,7 +139,7 @@ export function PVInventairePDF({ periode, data }: Props) {
               <Text style={[styles.th, styles.thEcartSaisie]}>Écart saisie</Text>
               <Text style={[styles.th, styles.thCommentaire]}>Observation</Text>
             </View>
-            {data.map((inv, i) => {
+            {sortedData.map((inv, i) => {
               const ecartVal = inv.ecart_saisie ?? inv.ecart;
               return (
                 <View key={inv.id} style={[styles.tr, i % 2 === 1 ? styles.trAlt : {}]}>

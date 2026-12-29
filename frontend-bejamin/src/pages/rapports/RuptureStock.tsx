@@ -44,12 +44,11 @@ export function RuptureStock() {
   useEffect(() => { fetchData(); }, []);
 
   const pdfColumns: Column[] = [
-    { key: 'code', label: 'Code', width: '14%', render: (r) => r.code },
-    { key: 'produit', label: 'Produit', width: '28%', render: (r) => r.produit },
-    { key: 'categorie', label: 'Catégorie', width: '18%', render: (r) => r.categorie },
-    { key: 'qte', label: 'Qté dispo.', width: '14%', align: 'right', render: (r) => r.qte },
+    { key: 'produit', label: 'Produit', width: '36%', render: (r) => r.produit },
+    { key: 'categorie', label: 'Catégorie', width: '24%', render: (r) => r.categorie },
+    { key: 'qte', label: 'Qté dispo.', width: '13%', align: 'right', render: (r) => r.qte },
     { key: 'seuil', label: 'Seuil', width: '12%', align: 'right', render: (r) => r.seuil },
-    { key: 'ecart', label: 'Manque', width: '14%', align: 'right', render: (r) => r.ecart },
+    { key: 'ecart', label: 'Manque', width: '15%', align: 'right', render: (r) => r.ecart },
   ];
 
   const pdfRows = items.map((item) => ({

@@ -106,15 +106,15 @@ export function RapportSortie() {
 
   const pdfColumns: Column[] = [
     { key: 'numero', label: 'N°', width: '4%', align: 'right', render: (r) => r.numero },
-    { key: 'date', label: 'Date', width: '10%', render: (r) => r.date },
     { key: 'article', label: 'Article', width: '20%', render: (r) => r.article },
-    { key: 'unite', label: 'Unit', width: '5%', render: (r) => r.unite },
-    { key: 'prix', label: 'Prix unit', width: '10%', align: 'right', render: (r) => formatMoney(Number(r.prix_unitaire), deviseCode) },
+    { key: 'date', label: 'Date', width: '9%', render: (r) => r.date },
+    { key: 'unite', label: 'Unité', width: '6%', render: (r) => r.unite },
+    { key: 'prix', label: 'Prix unit.', width: '9%', align: 'right', render: (r) => formatMoney(Number(r.prix_unitaire), deviseCode) },
     { key: 'qte', label: 'Qté', width: '7%', align: 'right', render: (r) => formatNumber(Number(r.quantite)) },
     { key: 'valeur', label: devise === 'CDF' ? 'Valeur (CDF)' : 'Valeur', width: '12%', align: 'right', render: (r) => r.valeur },
-    { key: 'client', label: 'Client', width: '12%', render: (r) => r.client },
-    { key: 'departement', label: 'Département', width: '10%', render: (r) => r.departement },
-    { key: 'statut', label: 'Statut', width: '7%', render: (r) => r.statut },
+    { key: 'client', label: 'Client', width: '14%', render: (r) => r.client },
+    { key: 'departement', label: 'Département', width: '11%', render: (r) => r.departement },
+    { key: 'statut', label: 'Statut', width: '8%', render: (r) => r.statut },
   ];
 
   const pdfRows = lignes.map((l) => ({

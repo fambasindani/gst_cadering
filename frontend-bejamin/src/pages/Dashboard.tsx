@@ -94,6 +94,8 @@ export function Dashboard() {
   const buildParams = useCallback(() => {
     const params: Record<string, string> = {};
     if (filterYear !== 'all') {
+      // Le graphique « Évolution des commandes » dépend uniquement de l'année
+      params.annee = filterYear;
       if (filterMonth !== 'all') {
         const lastDay = new Date(Number(filterYear), Number(filterMonth), 0).getDate();
         params.date_debut = `${filterYear}-${String(filterMonth).padStart(2, '0')}-01`;
@@ -270,7 +272,7 @@ export function Dashboard() {
         <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
           <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-100">
             <SummaryItem icon={Layers} label="Stock total" value={`${formatNumber(stats.stock_total)} unités`} color="text-blue-600" />
-            <SummaryItem icon={TrendingUp} label="Valeur du stock" value={formatCurrency(stats.valeur_stock)} color="text-emerald-600" />
+            <SummaryItem icon={TrendingUp} label="Valeur du stock" value={formatCurrency(stats.valeur_stock, '$')} color="text-emerald-600" />
             <SummaryItem icon={ShoppingCart} label="Commandes validées" value={stats.commandes_validees} color="text-purple-600" />
             <SummaryItem icon={CalendarClock} label="Péremption 7 j" value={stats.lots_peremption_proche} color="text-orange-600" />
           </div>
@@ -355,6 +357,7 @@ export function Dashboard() {
                     ))}
                   </Pie>
                   <Tooltip
+                    formatter={(value: unknown) => formatCurrency(Number(value ?? 0), '$')}
                     contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 12, boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)' }}
                   />
                   <Legend
@@ -609,7 +612,7 @@ function TopProduitRow({ produit, rank, max }: { produit: TopProduit; rank: numb
           {rank + 1}
         </span>
         <span className="flex-1 truncate text-sm font-medium text-gray-800">{produit.nom}</span>
-        <span className="text-sm font-bold text-gray-900">{formatCurrency(valeur)}</span>
+        <span className="text-sm font-bold text-gray-900">{formatCurrency(valeur, '$')}</span>
       </div>
       <div className="mt-2 h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
         <div
@@ -638,7 +641,7 @@ function TopFournisseurRow({ fournisseur, rank, onClick }: { fournisseur: TopFou
         <p className="truncate text-sm font-medium text-gray-800">{fournisseur.nom}</p>
         <p className="text-xs text-gray-400">{fournisseur.total_commandes} bon{fournisseur.total_commandes > 1 ? 's' : ''} de commande</p>
       </div>
-      <span className="text-sm font-bold text-emerald-600">{formatCurrency(fournisseur.total_montant)}</span>
+      <span className="text-sm font-bold text-emerald-600">{formatCurrency(fournisseur.total_montant, '$')}</span>
     </div>
   );
 }
@@ -657,7 +660,7 @@ function VariationPrixRow({ variation, onClick, disabled = false }: { variation:
       <div className="flex-1 min-w-0">
         <p className="truncate text-sm font-medium text-gray-800">{variation.nom}</p>
         <p className="text-xs text-gray-400">
-          {formatCurrency(variation.ancien_prix)} → {formatCurrency(variation.nouveau_prix)}
+          {formatCurrency(variation.ancien_prix, '$')} → {formatCurrency(variation.nouveau_prix, '$')}
         </p>
       </div>
       <span className={cn('text-xs font-bold', isHausse ? 'text-emerald-600' : 'text-red-600')}>

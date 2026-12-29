@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import { RapportTablePDF } from '../../components/pdf/RapportTablePDF';
+import { sortAlpha } from '../../lib/sort';
 import type { Column } from '../../components/pdf/RapportTablePDF';
 import { rapportService } from '../../services/rapport';
 import type { VariationPrix } from '../../types/dashboard';
@@ -67,7 +68,8 @@ export function VariationsPrix() {
     { key: 'date', label: 'Date', width: '12%', render: (r) => r.date },
   ];
 
-  const pdfRows = filtered.map((v) => ({
+  const sortedVariationsPdf = sortAlpha(filtered, (v) => v.nom);
+  const pdfRows = sortedVariationsPdf.map((v) => ({
     produit: v.nom,
     ancien: formatCurrency(v.ancien_prix, '$'),
     nouveau: formatCurrency(v.nouveau_prix, '$'),

@@ -9,6 +9,7 @@ use App\Models\PeriodeInventaire;
 use App\Models\Produit;
 use App\Models\Lot;
 use App\Models\MouvementStock;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
@@ -56,13 +57,13 @@ class InventaireController extends Controller
             // Le stock théorique est recalculé en direct pour une période en cours.
             // Pour une période clôturée, on conserve le théorique historique figé à la saisie.
             foreach ($data as $inventaire) {
-                $theoriqueStocke = (int) $inventaire->stock_theorique;
+                $theoriqueStocke = round((float) $inventaire->stock_theorique, 3);
                 $estCloture = $inventaire->periodeInventaire && $inventaire->periodeInventaire->statut === 'CLOTURE';
                 $theorique = $estCloture
                     ? $theoriqueStocke
                     : $this->getStockTheoriqueActuel((int) $inventaire->id_produit, (int) $inventaire->id_magasin);
                 $inventaire->stock_theorique = $theorique;
-                $inventaire->ecart = (int) $inventaire->stock_physique_compte - $theorique;
+                $inventaire->ecart = round((float) $inventaire->stock_physique_compte - $theorique, 3);
                 $this->masquerTheorique($inventaire);
             }
 
@@ -85,13 +86,13 @@ class InventaireController extends Controller
      * Stock théorique actuel : somme des lots VALIDÉS non épuisés d'un produit dans un magasin.
      * Recalculé en direct car la valeur figée à la saisie peut être obsolète.
      */
-    private function getStockTheoriqueActuel(int $idProduit, int $idMagasin): int
+    private function getStockTheoriqueActuel(int $idProduit, int $idMagasin): float
     {
-        return (int) Lot::where('id_produit', $idProduit)
+        return round((float) Lot::where('id_produit', $idProduit)
             ->where('id_magasin', $idMagasin)
             ->where('statut_validation', 'VALIDÉ')
             ->where('quantite_disponible', '>', 0)
-            ->sum('quantite_disponible');
+            ->sum('quantite_disponible'), 3);
     }
 
     /**
@@ -115,16 +116,28 @@ class InventaireController extends Controller
     }
 
     /**
+     * Date d'application d'un ajustement d'inventaire : dans la période d'inventaire
+     * (maintenant si la période est encore en cours, sinon le dernier jour de la période).
+     */
+    private function dateAjustementInventaire(PeriodeInventaire $periode): Carbon
+    {
+        $fin = Carbon::parse($periode->date_fin)->endOfDay();
+        return now()->lt($fin) ? now() : $fin;
+    }
+
+    /**
      * Applique un delta de stock sur un produit/magasin :
      *  - delta > 0 : crée un lot d'ajustement + mouvement type 3
      *  - delta < 0 : retire du stock en FIFO + mouvements type 4
      */
-    private function appliquerDeltaStock(int $idProduit, int $idMagasin, int $delta, PeriodeInventaire $periode, string $suffixeReference = ''): array
+    private function appliquerDeltaStock(int $idProduit, int $idMagasin, float $delta, PeriodeInventaire $periode, string $suffixeReference = ''): array
     {
-        if ($delta === 0) {
+        $delta = round($delta, 3);
+        if (abs($delta) < 0.000001) {
             return ['ajuste' => false, 'ajoute' => 0, 'retire' => 0];
         }
 
+        $dateAjustement = $this->dateAjustementInventaire($periode);
         $reference = 'INV-' . $periode->id . '-' . $idProduit . $suffixeReference;
         $commentaire = 'Ajustement inventaire : ' . $periode->libelle . ($suffixeReference ? ' (modification)' : '');
         $ajoute = 0;
@@ -139,19 +152,24 @@ class InventaireController extends Controller
                 'code_qr' => Lot::generateQrCode($numeroLot),
                 'quantite_recue' => $delta,
                 'quantite_disponible' => $delta,
-                'date_peremption' => now()->addYears(10)->toDateString(),
-                'date_reception' => now(),
+                'date_peremption' => $dateAjustement->copy()->addYears(10)->toDateString(),
+                'date_reception' => $dateAjustement,
                 'valide_par' => Auth::id(),
                 'date_validation' => now(),
                 'statut_validation' => 'VALIDÉ',
                 'commentaire' => $commentaire,
+            ]);
+            // Le lot doit exister dans la période d'inventaire (created_at à la date d'ajustement)
+            DB::table('lots')->where('id', $lot->id)->update([
+                'created_at' => $dateAjustement,
+                'updated_at' => $dateAjustement,
             ]);
 
             MouvementStock::create([
                 'id_lot' => $lot->id,
                 'id_type_mouvement' => 3, // Ajustement positif
                 'quantite' => $delta,
-                'date_mouvement' => now(),
+                'date_mouvement' => $dateAjustement,
                 'id_utilisateur' => Auth::id(),
                 'reference_document' => $reference,
                 'commentaire' => $commentaire,
@@ -175,7 +193,7 @@ class InventaireController extends Controller
                 if ($objectif <= 0) {
                     break;
                 }
-                $retrait = min($lot->quantite_disponible, $objectif);
+                $retrait = round(min((float) $lot->quantite_disponible, (float) $objectif), 3);
                 $lot->decrement('quantite_disponible', $retrait);
                 $objectif -= $retrait;
                 $retire += $retrait;
@@ -184,7 +202,7 @@ class InventaireController extends Controller
                     'id_lot' => $lot->id,
                     'id_type_mouvement' => 4, // Ajustement négatif
                     'quantite' => $retrait,
-                    'date_mouvement' => now(),
+                    'date_mouvement' => $dateAjustement,
                     'id_utilisateur' => Auth::id(),
                     'reference_document' => $reference,
                     'commentaire' => $commentaire,
@@ -211,7 +229,7 @@ class InventaireController extends Controller
 
         foreach ($inventaires as $inventaire) {
             $disponibleActuel = $this->getStockTheoriqueActuel((int) $inventaire->id_produit, (int) $inventaire->id_magasin);
-            $delta = (int) $inventaire->stock_physique_compte - $disponibleActuel;
+            $delta = round((float) $inventaire->stock_physique_compte - $disponibleActuel, 3);
             $res = $this->appliquerDeltaStock(
                 (int) $inventaire->id_produit,
                 (int) $inventaire->id_magasin,
@@ -262,7 +280,7 @@ class InventaireController extends Controller
                         'categorie' => $p->categorie->nom ?? '',
                     ];
                     if ($this->estAdmin()) {
-                        $row['stock_theorique'] = (int) ($stocks[$p->id] ?? 0);
+                        $row['stock_theorique'] = round((float) ($stocks[$p->id] ?? 0), 3);
                     }
                     return $row;
                 });
@@ -436,11 +454,11 @@ class InventaireController extends Controller
                     }
 
                     // Calculer le stock théorique
-                    $stockTheorique = (int) Lot::where('id_produit', $idProduit)
+                    $stockTheorique = round((float) Lot::where('id_produit', $idProduit)
                         ->where('id_magasin', $validated['id_magasin'])
                         ->where('statut_validation', 'VALIDÉ')
                         ->where('quantite_disponible', '>', 0)
-                        ->sum('quantite_disponible');
+                        ->sum('quantite_disponible'), 3);
 
                     $inventaire = Inventaire::create([
                         'id_periode_inventaire' => $periode->id,
@@ -530,8 +548,8 @@ class InventaireController extends Controller
                 'commentaire' => 'nullable|string',
             ]);
 
-            $anciennePhysique = (int) $inventaire->stock_physique_compte;
-            $nouvellePhysique = (int) $validated['stock_physique_compte'];
+            $anciennePhysique = (float) $inventaire->stock_physique_compte;
+            $nouvellePhysique = (float) $validated['stock_physique_compte'];
             $stockApplique = MouvementStock::where('id_periode_inventaire', $periode->id)
                 ->whereIn('id_type_mouvement', [3, 4])
                 ->exists();
@@ -546,8 +564,8 @@ class InventaireController extends Controller
                 // Modification ADMIN d'un inventaire déjà clôturé et appliqué au stock :
                 // appliquer uniquement la différence entre l'ancien et le nouveau comptage.
                 if ($estAdmin && $periode->statut === 'CLOTURE' && $stockApplique) {
-                    $deltaModification = $nouvellePhysique - $anciennePhysique;
-                    if ($deltaModification !== 0) {
+                    $deltaModification = round($nouvellePhysique - $anciennePhysique, 3);
+                    if (abs($deltaModification) >= 0.000001) {
                         $this->appliquerDeltaStock(
                             (int) $inventaire->id_produit,
                             (int) $inventaire->id_magasin,
@@ -644,9 +662,9 @@ class InventaireController extends Controller
             $totalEcart = 0;
             foreach ($inventaires as $inventaire) {
                 // Écart figé à la saisie : conserve l'historique même après « Mise à jour stock »
-                $ecart = (int) $inventaire->ecart_saisie;
+                $ecart = round((float) $inventaire->ecart_saisie, 3);
 
-                if ($ecart === 0) {
+                if (abs($ecart) < 0.000001) {
                     continue;
                 }
 
@@ -654,8 +672,8 @@ class InventaireController extends Controller
                 $ajustements[] = [
                     'produit' => $inventaire->produit->nom,
                     'ecart' => $ecart,
-                    'stock_theorique' => (int) $inventaire->stock_theorique,
-                    'stock_physique' => (int) $inventaire->stock_physique_compte,
+                    'stock_theorique' => round((float) $inventaire->stock_theorique, 3),
+                    'stock_physique' => round((float) $inventaire->stock_physique_compte, 3),
                 ];
             }
 
@@ -743,18 +761,20 @@ class InventaireController extends Controller
             $totalAjoute = 0;
             $totalRetire = 0;
 
-            DB::transaction(function () use ($inventaires, $periode, &$produitsAjustes, &$totalAjoute, &$totalRetire) {
+            $dateAjustement = $this->dateAjustementInventaire($periode);
+
+            DB::transaction(function () use ($inventaires, $periode, $dateAjustement, &$produitsAjustes, &$totalAjoute, &$totalRetire) {
                 foreach ($inventaires as $inventaire) {
                     // Recalculer le disponible actuel (le stock théorique figé à la saisie peut être obsolète)
-                    $disponibleActuel = (int) Lot::where('id_produit', $inventaire->id_produit)
+                    $disponibleActuel = round((float) Lot::where('id_produit', $inventaire->id_produit)
                         ->where('id_magasin', $inventaire->id_magasin)
                         ->where('statut_validation', 'VALIDÉ')
                         ->where('quantite_disponible', '>', 0)
-                        ->sum('quantite_disponible');
+                        ->sum('quantite_disponible'), 3);
 
-                    $delta = $inventaire->stock_physique_compte - $disponibleActuel;
+                    $delta = round((float) $inventaire->stock_physique_compte - $disponibleActuel, 3);
 
-                    if ($delta === 0) {
+                    if (abs($delta) < 0.000001) {
                         continue;
                     }
 
@@ -771,19 +791,23 @@ class InventaireController extends Controller
                             'code_qr' => Lot::generateQrCode($numeroLot),
                             'quantite_recue' => $delta,
                             'quantite_disponible' => $delta,
-                            'date_peremption' => now()->addYears(10)->toDateString(),
-                            'date_reception' => now(),
+                            'date_peremption' => $dateAjustement->copy()->addYears(10)->toDateString(),
+                            'date_reception' => $dateAjustement,
                             'valide_par' => Auth::id(),
                             'date_validation' => now(),
                             'statut_validation' => 'VALIDÉ',
                             'commentaire' => $commentaire,
+                        ]);
+                        DB::table('lots')->where('id', $lot->id)->update([
+                            'created_at' => $dateAjustement,
+                            'updated_at' => $dateAjustement,
                         ]);
 
                         MouvementStock::create([
                             'id_lot' => $lot->id,
                             'id_type_mouvement' => 3, // Ajustement positif
                             'quantite' => $delta,
-                            'date_mouvement' => now(),
+                            'date_mouvement' => $dateAjustement,
                             'id_utilisateur' => Auth::id(),
                             'reference_document' => $reference,
                             'commentaire' => $commentaire,
@@ -810,7 +834,7 @@ class InventaireController extends Controller
                             if ($objectif <= 0) {
                                 break;
                             }
-                            $retrait = min($lot->quantite_disponible, $objectif);
+                            $retrait = round(min((float) $lot->quantite_disponible, (float) $objectif), 3);
                             $lot->decrement('quantite_disponible', $retrait);
                             $objectif -= $retrait;
                             $retire += $retrait;
@@ -819,7 +843,7 @@ class InventaireController extends Controller
                                 'id_lot' => $lot->id,
                                 'id_type_mouvement' => 4, // Ajustement négatif
                                 'quantite' => $retrait,
-                                'date_mouvement' => now(),
+                                'date_mouvement' => $dateAjustement,
                                 'id_utilisateur' => Auth::id(),
                                 'reference_document' => $reference,
                                 'commentaire' => $commentaire,
@@ -984,18 +1008,18 @@ class InventaireController extends Controller
 
             foreach ($inventaires as $inventaire) {
                 $theoriqueActuel = $periode->statut === 'CLOTURE'
-                    ? (int) $inventaire->stock_theorique
+                    ? round((float) $inventaire->stock_theorique, 3)
                     : $this->getStockTheoriqueActuel((int) $inventaire->id_produit, (int) $inventaire->id_magasin);
-                $physique = (int) $inventaire->stock_physique_compte;
-                $ecart = $physique - $theoriqueActuel;
+                $physique = round((float) $inventaire->stock_physique_compte, 3);
+                $ecart = round($physique - $theoriqueActuel, 3);
 
                 $totalTheorique += $theoriqueActuel;
                 $totalPhysique += $physique;
                 $totalEcart += $ecart;
 
-                if ($ecart > 0) {
+                if ($ecart > 0.000001) {
                     $ecartsPositifs++;
-                } elseif ($ecart < 0) {
+                } elseif ($ecart < -0.000001) {
                     $ecartsNegatifs++;
                 } else {
                     $sansEcart++;
@@ -1011,9 +1035,9 @@ class InventaireController extends Controller
                         'statut' => $periode->statut,
                         'magasin' => $periode->magasin->nom,
                     ],
-                    'total_theorique' => $totalTheorique,
-                    'total_physique' => $totalPhysique,
-                    'total_ecart' => $totalEcart,
+                    'total_theorique' => round($totalTheorique, 3),
+                    'total_physique' => round($totalPhysique, 3),
+                    'total_ecart' => round($totalEcart, 3),
                     'ecarts_positifs' => $ecartsPositifs,
                     'ecarts_negatifs' => $ecartsNegatifs,
                     'sans_ecart' => $sansEcart,

@@ -16,22 +16,22 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 8.5, fontWeight: 'bold', color: '#1e3a5f', marginBottom: 4, paddingBottom: 2, borderBottom: '1 solid #ddd' },
   table: { marginTop: 3 },
   tableHeader: { flexDirection: 'row', backgroundColor: '#1e3a5f', paddingVertical: 3, paddingHorizontal: 0 },
-  tableHeaderCell: { color: '#fff', fontSize: 6.5, fontWeight: 'bold', paddingHorizontal: 2 },
+  tableHeaderCell: { color: '#fff', fontSize: 6.5, fontWeight: 'bold', paddingHorizontal: 4 },
   tableRow: { flexDirection: 'row', paddingVertical: 3, paddingHorizontal: 0, borderBottom: '1 solid #f0f0f0', alignItems: 'center' },
   tableRowAlt: { backgroundColor: '#f9f9f9' },
-  tableCell: { fontSize: 6.5, color: '#333', paddingHorizontal: 2 },
-  tableCellRight: { fontSize: 6.5, color: '#333', textAlign: 'right', paddingHorizontal: 2 },
+  tableCell: { fontSize: 6.5, color: '#333', paddingHorizontal: 4 },
+  tableCellRight: { fontSize: 6.5, color: '#333', textAlign: 'right', paddingHorizontal: 4 },
   categoryRow: { flexDirection: 'row', backgroundColor: '#eef2f7', paddingVertical: 3, paddingHorizontal: 3, marginTop: 3 },
   categoryLabel: { fontSize: 7, fontWeight: 'bold', color: '#1e3a5f', textTransform: 'uppercase' },
   subtotalRow: { flexDirection: 'row', backgroundColor: '#dbe7f3', paddingVertical: 4, paddingHorizontal: 0, borderBottom: '1 solid #b8cce0', alignItems: 'center' },
-  subtotalCell: { fontSize: 7, fontWeight: 'bold', color: '#1e3a5f', paddingHorizontal: 2 },
-  subtotalCellRight: { fontSize: 7, fontWeight: 'bold', color: '#1e3a5f', textAlign: 'right', paddingHorizontal: 2 },
+  subtotalCell: { fontSize: 7, fontWeight: 'bold', color: '#1e3a5f', paddingHorizontal: 4 },
+  subtotalCellRight: { fontSize: 7, fontWeight: 'bold', color: '#1e3a5f', textAlign: 'right', paddingHorizontal: 4 },
   footer: { position: 'absolute', bottom: 25, left: 25, right: 25, borderTop: '1 solid #ddd', paddingTop: 5, flexDirection: 'row', justifyContent: 'space-between' },
   footerText: { fontSize: 6.5, color: '#999' },
-  totalSection: { marginTop: 8, borderTop: '1 solid #ddd', paddingTop: 5, alignItems: 'flex-end' },
-  totalRow: { flexDirection: 'row', marginBottom: 2 },
-  totalLabel: { fontSize: 8, color: '#666', marginRight: 12, width: 110, textAlign: 'right' },
-  totalValue: { fontSize: 8, fontWeight: 'bold', color: '#1e3a5f', width: 110, textAlign: 'right' },
+  totalSection: { marginTop: 10, borderTop: '1 solid #1e3a5f', paddingTop: 6, alignSelf: 'flex-end', minWidth: 250 },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#eef2f7', borderRadius: 3, paddingVertical: 5, paddingHorizontal: 10, marginBottom: 3 },
+  totalLabel: { fontSize: 8.5, color: '#1e3a5f', fontWeight: 'bold', marginRight: 20 },
+  totalValue: { fontSize: 10, fontWeight: 'bold', color: '#1e3a5f', textAlign: 'right' },
   summarySection: { marginTop: 10, borderTop: '2 solid #1e3a5f', paddingTop: 6 },
   summaryTitle: { fontSize: 8.5, fontWeight: 'bold', color: '#1e3a5f', marginBottom: 5, textTransform: 'uppercase' },
   summaryHeader: { flexDirection: 'row', backgroundColor: '#1e3a5f', paddingVertical: 4, paddingHorizontal: 4 },
@@ -74,6 +74,19 @@ interface RapportTablePDFProps {
   stats?: Stat[];
   totals?: { label: string; value: string }[];
   valueSummary?: ValueSummaryRow[];
+}
+
+/**
+ * Ajoute des points de coupure invisibles dans les longues chaînes sans espaces
+ * (codes article, références…) pour que le texte passe à la ligne dans sa colonne
+ * au lieu de déborder sur la colonne voisine.
+ */
+function withSoftBreaks(value: unknown): string {
+  const text = String(value ?? '');
+  if (!text) return text;
+  return text
+    .replace(/([/_-])/g, '$1\u200B')
+    .replace(/([^\s\u200B]{12})/g, '$1\u200B');
 }
 
 export function RapportTablePDF({ title, subtitle, period, orientation = 'portrait', columns, rows, stats, totals, valueSummary }: RapportTablePDFProps) {
@@ -127,7 +140,7 @@ export function RapportTablePDF({ title, subtitle, period, orientation = 'portra
                         ? (col.align === 'right' ? styles.subtotalCellRight : styles.subtotalCell)
                         : (col.align === 'right' ? styles.tableCellRight : styles.tableCell),
                     ]}>
-                      {col.render(row)}
+                      {withSoftBreaks(col.render(row))}
                     </Text>
                   ))}
                 </View>

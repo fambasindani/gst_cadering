@@ -1,6 +1,7 @@
 import { Image, Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import { formatNumber } from '../../lib/format';
+import { sortAlpha } from '../../lib/sort';
 import type { SuiviChlore } from '../../types/suivi-chlore';
 
 const styles = StyleSheet.create({
@@ -41,6 +42,7 @@ interface Props {
 }
 
 export function ChlorePdfDocument({ data }: Props) {
+  const sortedData = sortAlpha(data, (r) => r.lot?.produit?.nom);
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -80,7 +82,7 @@ export function ChlorePdfDocument({ data }: Props) {
             <Text style={[styles.tableColHeader, { width: '35%' }]}>Commentaire / Action corrective</Text>
           </View>
 
-          {data.map((row, index) => (
+          {sortedData.map((row, index) => (
             <View style={styles.tableRow} key={index}>
               <Text style={[styles.tableCol, { width: '18%' }]}>{row.lot?.produit?.nom || '-'}</Text>
               <Text style={[styles.tableCol, { width: '14%', textAlign: 'center' }]}>{row.lot?.numero_lot || '-'}</Text>

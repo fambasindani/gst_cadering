@@ -1,6 +1,7 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import type { RapportFicheTechniqueData } from '../../types/fiche-technique-menu';
+import { sortAlpha } from '../../lib/sort';
 import { formatCurrency } from '../../lib/format';
 
 const COL_W = { designation: 340, u: 45, qte: 130, pu: 130, cout: 141 };
@@ -51,6 +52,7 @@ const fmt = (n: number | string | null | undefined, decimals = 3) => {
 export function FicheTechniqueRapportPDF({ data }: { data: RapportFicheTechniqueData }) {
   const { menu, totalArticles, coutTotalFiche, coutParPassagerTotal } = data;
   const passagers = Number(data.rapport.nombre_passagers) || 0;
+  const sortedArticles = sortAlpha(totalArticles, (a) => a.nom);
 
   return (
     <Document>
@@ -83,7 +85,7 @@ export function FicheTechniqueRapportPDF({ data }: { data: RapportFicheTechnique
             <Text style={[styles.tableHeaderCell, styles.colPU]}>Prix unitaire</Text>
             <Text style={[styles.tableHeaderCell, styles.colCout]}>Coût total</Text>
           </View>
-          {totalArticles.map((a, idx) => (
+          {sortedArticles.map((a, idx) => (
             <View key={idx} style={[styles.tableRow, idx % 2 === 1 ? styles.tableRowAlt : {}]}>
               <View style={[styles.tableCell, styles.colDesignation]}>
                 <Text style={styles.designationNom}>{a.nom}</Text>

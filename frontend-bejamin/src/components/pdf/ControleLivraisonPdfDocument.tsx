@@ -1,6 +1,7 @@
 import { Image, Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import { formatNumber } from '../../lib/format';
+import { sortAlpha } from '../../lib/sort';
 import type { ControleLivraison } from '../../types/controle-livraison';
 
 const styles = StyleSheet.create({
@@ -51,6 +52,7 @@ interface Props {
 }
 
 export function ControleLivraisonPdfDocument({ data }: Props) {
+  const sortedData = sortAlpha(data, (r) => r.lot?.produit?.nom);
   return (
     <Document>
       <Page size="A4" orientation="portrait" style={styles.page}>
@@ -123,7 +125,7 @@ export function ControleLivraisonPdfDocument({ data }: Props) {
             <Text style={[styles.tableColHeader, styles.colCommentaires]}>Commentaires</Text>
           </View>
 
-          {data.map((row, index) => (
+          {sortedData.map((row, index) => (
             <View style={styles.tableRow} key={index}>
               <Text style={[styles.tableCol, styles.colPrestation]}>{row.code_prestation_classe || ''}</Text>
               <Text style={[styles.tableCol, styles.colPlatProduit]}>{row.lot?.produit?.nom || ''}</Text>

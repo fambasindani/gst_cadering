@@ -1,6 +1,7 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import { formatNumber } from '../../lib/format';
+import { sortAlpha } from '../../lib/sort';
 import type { Tracabilite } from '../../types/tracabilite';
 
 function formatDate(dateStr: string | null | undefined): string {
@@ -58,6 +59,7 @@ interface Props {
 }
 
 export function TracabiliteListPDF({ data, filters, total }: Props) {
+  const sortedData = sortAlpha(data, (item) => item.lot?.produit?.nom);
   const hasFilters = filters.dateDebut || filters.dateFin || filters.utilisateur || filters.search;
 
   let filterText = '';
@@ -107,7 +109,7 @@ export function TracabiliteListPDF({ data, filters, total }: Props) {
             <View style={{ flex: 1 }} />
             <Text style={[styles.tableHeaderCell, styles.colDate]}>Date</Text>
           </View>
-          {data.map((item, i) => (
+          {sortedData.map((item, i) => (
             <View key={item.id} style={[styles.tableRow, i % 2 === 1 ? styles.tableRowAlt : {}]}>
               <Text style={[styles.tableCell, styles.colRef]}>{item.numero_tracabilite}</Text>
               <Text style={[styles.tableCell, styles.colLot]}>{item.lot?.numero_lot || '-'}</Text>

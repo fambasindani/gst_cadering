@@ -1,6 +1,7 @@
 import { Image, Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import { formatNumber } from '../../lib/format';
+import { sortAlpha } from '../../lib/sort';
 import type { CuissonTracabilite } from '../../types/cuisson';
 
 const styles = StyleSheet.create({
@@ -41,6 +42,7 @@ interface Props {
 }
 
 export function CuissonPdfDocument({ data }: Props) {
+  const sortedData = sortAlpha(data, (r) => r.lot?.produit?.nom);
   return (
     <Document>
       <Page size="A4" orientation="landscape" style={styles.page}>
@@ -78,7 +80,7 @@ export function CuissonPdfDocument({ data }: Props) {
             <Text style={[styles.tableColHeader, { width: '8%' }]}>Client</Text>
           </View>
 
-          {data.map((row, index) => (
+          {sortedData.map((row, index) => (
             <View style={styles.tableRow} key={index}>
               <Text style={[styles.tableCol, { width: '5%', textAlign: 'center' }]}>{formatDate(row.date_operation)}</Text>
               <Text style={[styles.tableCol, { width: '8%' }]}>{row.lot?.produit?.nom || '-'}</Text>

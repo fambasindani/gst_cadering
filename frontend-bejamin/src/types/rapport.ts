@@ -288,6 +288,7 @@ export interface ConsommationClient {
   client: Partenaire;
   total_commandes: number;
   total_produits: number;
+  total_valeur?: number;
   moyenne_par_commande: number;
   details_produits: ConsommationDetailProduit[];
 }
@@ -298,6 +299,7 @@ export interface ConsommationsClientsData {
     total_clients: number;
     total_commandes: number;
     total_produits: number;
+    total_valeur?: number;
   };
 }
 

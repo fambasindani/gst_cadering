@@ -11,6 +11,7 @@ import {
 } from '../../components/ui/select';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import { RapportTablePDF } from '../../components/pdf/RapportTablePDF';
+import { sortAlpha } from '../../lib/sort';
 import type { Column } from '../../components/pdf/RapportTablePDF';
 import { inventaireService } from '../../services/inventaire';
 import { periodeInventaireService } from '../../services/periode-inventaire';
@@ -170,7 +171,8 @@ function InventaireTheoriqueAdmin() {
     { key: 'commentaire', label: 'Commentaire', width: '10%', render: (r) => r.commentaire },
   ];
 
-  const pdfRows = allData.map((i) => ({
+  const sortedDataPdf = sortAlpha(allData, (i) => i.produit?.nom ?? '');
+  const pdfRows = sortedDataPdf.map((i) => ({
     produit: i.produit?.nom || '-',
     code: i.produit?.code_article || '-',
     magasin: i.magasin?.nom || '-',

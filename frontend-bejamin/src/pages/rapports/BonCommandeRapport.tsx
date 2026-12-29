@@ -7,6 +7,7 @@ import {
 import { Button } from '../../components/ui/button';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import { RapportTablePDF } from '../../components/pdf/RapportTablePDF';
+import { sortAlpha } from '../../lib/sort';
 import type { Column } from '../../components/pdf/RapportTablePDF';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { rapportService } from '../../services/rapport';
@@ -97,8 +98,9 @@ export function BonCommandeRapport() {
     { key: 'montant', label: colMontantLabel, width: '16%', align: 'right', render: (r) => r.montant },
   ];
 
-  const pdfRows = bons.map((b) => {
-    const montant = Number(b.montant_total_ht) || 0;
+  const sortedBonsPdf = sortAlpha(bons, (b) => `${b.partenaire?.nom ?? ''} ${b.numero_commande}`);
+  const pdfRows = sortedBonsPdf.map((b) => {
+    const montant = Number(b.montant_recu ?? b.montant_total_ht) || 0;
     return {
       numero: b.numero_commande,
       date: b.date_commande ? new Date(b.date_commande).toLocaleDateString('fr-FR') : '-',
@@ -303,7 +305,7 @@ export function BonCommandeRapport() {
                 </TableHeader>
                 <TableBody>
                   {displayed.map((b, i) => {
-                    const montant = Number(b.montant_total_ht) || 0;
+                    const montant = Number(b.montant_recu ?? b.montant_total_ht) || 0;
                     return (
                     <TableRow key={b.id} className={cn('hover:bg-royal-50/50 transition-colors', i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50')}>
                       <TableCell className="font-mono text-sm font-medium text-royal-700">{b.numero_commande}</TableCell>

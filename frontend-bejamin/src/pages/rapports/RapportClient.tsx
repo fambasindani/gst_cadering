@@ -91,13 +91,13 @@ export function RapportClient() {
   const pdfColumns: Column[] = [
     { key: 'numero', label: 'N°', width: '4%', align: 'right', render: (r) => r.numero },
     { key: 'client', label: 'Client', width: '14%', render: (r) => r.client },
-    { key: 'designation', label: 'Designation', width: '18%', render: (r) => r.designation },
-    { key: 'article', label: 'Article', width: '12%', render: (r) => r.article },
-    { key: 'unite', label: 'Unit', width: '5%', render: (r) => r.unite },
-    { key: 'prix', label: 'Prix unit', width: '10%', align: 'right', render: (r) => formatMoney(Number(r.prix_unitaire), deviseCode) },
-    { key: 'qte', label: 'Qté', width: '7%', align: 'right', render: (r) => formatNumber(Number(r.quantite)) },
-    { key: 'valeur', label: devise === 'CDF' ? 'Valeur (CDF)' : 'Valeur', width: '12%', align: 'right', render: (r) => r.valeur },
-    { key: 'statut', label: 'Statut', width: '8%', render: (r) => r.statut },
+    // Dans le PDF : uniquement le nom de l'article (pas le code article)
+    { key: 'article', label: 'Article', width: '26%', render: (r) => r.designation },
+    { key: 'unite', label: 'Unité', width: '9%', render: (r) => r.unite },
+    { key: 'prix', label: 'Prix unit.', width: '11%', align: 'right', render: (r) => formatMoney(Number(r.prix_unitaire), deviseCode) },
+    { key: 'qte', label: 'Qté', width: '8%', align: 'right', render: (r) => formatNumber(Number(r.quantite)) },
+    { key: 'valeur', label: devise === 'CDF' ? 'Valeur (CDF)' : 'Valeur', width: '15%', align: 'right', render: (r) => r.valeur },
+    { key: 'statut', label: 'Statut', width: '13%', render: (r) => r.statut },
   ];
 
   const pdfRows = lignes.map((l) => {

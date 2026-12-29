@@ -2,6 +2,7 @@ import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/render
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import type { FicheTechnique } from '../../types/fiche-technique';
 import { formatCurrency, formatNumber } from '../../lib/format';
+import { sortAlpha } from '../../lib/sort';
 
 const styles = StyleSheet.create({
   page: { padding: 35, fontSize: 9, fontFamily: 'Helvetica' },
@@ -51,7 +52,7 @@ const styles = StyleSheet.create({
 });
 
 export function FicheTechniquePDF({ fiche }: { fiche: FicheTechnique }) {
-  const lignes = fiche.lignes || [];
+  const lignes = sortAlpha(fiche.lignes || [], (l) => l.ingredient?.nom);
   const poidsPortion = Number(fiche.poids_portion) || 0;
   const unitePortion = fiche.unite_poids_portion || 'gm';
   const coutUnitaire = Number(fiche.cout_unitaire) || 0;

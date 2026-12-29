@@ -340,6 +340,7 @@ class BonCommandeController extends Controller
             $receptionsParReference = [];
             foreach ($bonCommande->lignes as $ligne) {
                 $mouvements = MouvementStock::where('reference_document', $bonCommande->numero_commande)
+                    ->where('id_type_mouvement', 1)
                     ->whereHas('lot', function($q) use ($ligne) {
                         $q->where('id_produit', $ligne->id_produit);
                     })
@@ -347,11 +348,16 @@ class BonCommandeController extends Controller
                     ->orderBy('id', 'asc')
                     ->get();
                 $montantRecu = 0;
+                $aIssuValide = false;
                 $receptions = [];
                 foreach ($mouvements as $mouv) {
                     if (!$mouv->lot) continue;
                     $prix = $mouv->lot->prix_achat_ht_unitaire ?? $ligne->prix_unitaire_ht;
-                    $montantRecu += $mouv->quantite * $prix;
+                    // Seules les réceptions validées comptent dans le montant reçu
+                    if ($mouv->statut_validation === 'VALIDÉ') {
+                        $montantRecu += $mouv->quantite * $prix;
+                        $aIssuValide = true;
+                    }
                     $dateReception = $mouv->date_mouvement ? $mouv->date_mouvement->format('Y-m-d') : null;
                     $receptions[] = [
                         'id' => $mouv->id,
@@ -377,6 +383,10 @@ class BonCommandeController extends Controller
                         'montant' => round($mouv->quantite * $prix, 3),
                         'statut' => $mouv->statut_validation,
                     ];
+                }
+                // Repli pour les bons importés sans mouvement de réception lié
+                if (!$aIssuValide && (float) $ligne->quantite_recue > 0) {
+                    $montantRecu = (float) $ligne->quantite_recue * (float) ($ligne->prix_unitaire_ht ?? 0);
                 }
                 $ligne->montant_recu = round($montantRecu, 3);
                 $ligne->receptions = $receptions;

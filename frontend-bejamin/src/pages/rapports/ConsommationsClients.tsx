@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import { RapportTablePDF } from '../../components/pdf/RapportTablePDF';
+import { sortAlpha } from '../../lib/sort';
 import type { Column } from '../../components/pdf/RapportTablePDF';
 import { rapportService } from '../../services/rapport';
 import { tauxConversionService } from '../../services/taux-conversion';
@@ -99,7 +100,8 @@ export function ConsommationsClients() {
     { key: 'moyenne', label: colMoyenneLabel, width: '30%', align: 'right', render: (r) => r.moyenne },
   ];
 
-  const pdfRows = consommations.map((c) => ({
+  const sortedConsommationsPdf = sortAlpha(consommations, (c) => c.client.nom);
+  const pdfRows = sortedConsommationsPdf.map((c) => ({
     client: c.client.nom,
     commandes: String(c.total_commandes),
     produits: formatQte(c.total_produits),

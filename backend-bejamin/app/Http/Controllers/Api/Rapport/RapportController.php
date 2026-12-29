@@ -43,117 +43,68 @@ class RapportController extends Controller
     public function variationStockCalcul(Request $request)
     {
         try {
-            $dateDebut = $request->input('date_debut');
-            $dateFin = $request->input('date_fin');
+            // Réutilise exactement le calcul du Rapport de stock (stock à la date de fin,
+            // prix moyen pondéré historique par produit) pour garantir des montants cohérents.
+            $stockPayload = $this->rapportStock($request)->getData(true);
+            $lignes = $stockPayload['data']['lignes'] ?? [];
 
-            // Catégories FOOD vs Lessiviels (Linge & Textile, Hygiène & Entretien)
-            $foodCatIds = [2, 3, 4, 5, 6];
-            $lessivielsCatIds = Categorie::whereIn('nom', ['Lessiviel', 'Linge & Textile', 'Hygiène & Entretien'])
-                ->pluck('id')->toArray();
-            if (empty($lessivielsCatIds)) {
-                $lessivielsCatIds = [7];
-            }
-
-            $isFood = function ($categorieId) use ($foodCatIds, $lessivielsCatIds) {
-                return in_array($categorieId, $foodCatIds);
+            $lessivielNames = ['lessiviel', 'linge & textile', 'hygiène & entretien', 'hygiene & entretien'];
+            $estLessiviel = function ($categorie) use ($lessivielNames) {
+                return in_array(mb_strtolower(trim((string) $categorie)), $lessivielNames, true);
             };
 
-            // ===== Achats du mois (bons de commande) =====
-            $achatsFood = 0;
-            $achatsLessiviels = 0;
-
-            $bcs = BonCommande::with('lignes.produit.categorie')
-                ->where('statut_validation', '!=', 'REJETÉ');
-            if ($dateDebut) {
-                $bcs->whereDate('date_commande', '>=', $dateDebut);
-            }
-            if ($dateFin) {
-                $bcs->whereDate('date_commande', '<=', $dateFin);
-            }
-
-            foreach ($bcs->get() as $bc) {
-                foreach ($bc->lignes as $ligne) {
-                    // Prix de réception (mouvement_stock + lot) au lieu du prix de commande
-                    $mouvements = MouvementStock::where('reference_document', $bc->numero_commande)
-                        ->where('id_type_mouvement', 1)
-                        ->where('statut_validation', 'VALIDÉ')
-                        ->whereHas('lot', fn($q) => $q->where('id_produit', $ligne->id_produit))
-                        ->with('lot')
-                        ->get();
-                    if ($mouvements->isNotEmpty()) {
-                        $montant = $mouvements->sum(fn($m) => $m->quantite * (float) ($m->lot->prix_achat_ht_unitaire ?? $ligne->prix_unitaire_ht));
-                    } else {
-                        $montant = (float) $ligne->prix_unitaire_ht * (float) $ligne->quantite_commandee;
-                    }
-                    $catId = $ligne->produit ? $ligne->produit->id_categorie : null;
-                    if ($isFood($catId)) {
-                        $achatsFood += $montant;
-                    } elseif (in_array($catId, $lessivielsCatIds)) {
-                        $achatsLessiviels += $montant;
-                    } else {
-                        $achatsFood += $montant;
-                    }
-                }
-            }
-
-            // ===== Stock initial (lots validés actuels, valorisés) =====
             $stockInitialFood = 0;
             $stockInitialLessiviels = 0;
-
-            $lots = Lot::with(['produit.categorie', 'devise'])
-                ->where('quantite_disponible', '>', 0)
-                ->where('statut_validation', 'VALIDÉ')
-                ->get();
-
-            foreach ($lots as $lot) {
-                $prix = (float) ($lot->prix_achat_ht_unitaire ?? 0);
-                if ($prix <= 0) {
-                    $dernierPrix = $lot->produit->getDernierPrixAchat();
-                    $prix = (float) ($dernierPrix->prix_achat_ht ?? 0);
-                }
-                $valeur = $lot->quantite_disponible * $prix;
-                $catId = $lot->produit ? $lot->produit->id_categorie : null;
-                if ($isFood($catId)) {
-                    $stockInitialFood += $valeur;
-                } elseif (in_array($catId, $lessivielsCatIds)) {
-                    $stockInitialLessiviels += $valeur;
-                } else {
-                    $stockInitialFood += $valeur;
-                }
-            }
-
-            // ===== Consommation du mois (sorties stock validées) =====
+            $achatsFood = 0;
+            $achatsLessiviels = 0;
             $consoFood = 0;
             $consoLessiviels = 0;
+            $prixParCode = [];
+
+            foreach ($lignes as $ligne) {
+                $valeurInitiale = (float) ($ligne['valeur_initiale'] ?? 0);
+                $valeurEntree = (float) ($ligne['valeur_entree'] ?? 0);
+                $valeurSortie = (float) ($ligne['valeur_sortie'] ?? 0);
+                $prixParCode[$ligne['code_article'] ?? ''] = (float) ($ligne['prix_unitaire'] ?? 0);
+
+                if ($estLessiviel($ligne['categorie'] ?? '')) {
+                    $stockInitialLessiviels += $valeurInitiale;
+                    $achatsLessiviels += $valeurEntree;
+                    $consoLessiviels += $valeurSortie;
+                } else {
+                    $stockInitialFood += $valeurInitiale;
+                    $achatsFood += $valeurEntree;
+                    $consoFood += $valeurSortie;
+                }
+            }
+
+            // Ajuster l'arrondi pour que les totaux FOOD + LESSIVIEL soient identiques
+            // aux totaux officiels du Rapport de stock (calculés sans arrondi intermédiaire).
+            $statsRapport = $stockPayload['data']['statistiques'] ?? [];
+            $stockInitialFood += (float) ($statsRapport['total_valeur_initiale'] ?? 0) - ($stockInitialFood + $stockInitialLessiviels);
+            $achatsFood += (float) ($statsRapport['total_valeur_entree'] ?? 0) - ($achatsFood + $achatsLessiviels);
+            $consoFood += (float) ($statsRapport['total_valeur_sortie'] ?? 0) - ($consoFood + $consoLessiviels);
+
+            // ===== Ventilation de la consommation (sorties) : aérienne / non aérienne =====
             $consoAerienne = 0;
             $consoNonAerienne = 0;
+            $dateDebut = $request->input('date_debut', now()->startOfMonth()->toDateString());
+            $dateFin = $request->input('date_fin', now()->toDateString());
+            $debutPeriode = Carbon::parse($dateDebut)->startOfDay();
+            $finPeriode = Carbon::parse($dateFin)->endOfDay();
 
-            $sorties = MouvementStock::with(['lot.produit.categorie', 'lot.devise', 'partenaire'])
+            $sorties = MouvementStock::with(['lot.produit', 'partenaire'])
                 ->where('id_type_mouvement', 2)
-                ->where('statut_validation', 'VALIDÉ');
-            if ($dateDebut) {
-                $sorties->whereDate('date_mouvement', '>=', $dateDebut);
-            }
-            if ($dateFin) {
-                $sorties->whereDate('date_mouvement', '<=', $dateFin);
-            }
+                ->where('statut_validation', 'VALIDÉ')
+                ->whereBetween('date_mouvement', [$debutPeriode, $finPeriode])
+                ->get();
 
-            foreach ($sorties->get() as $mvt) {
+            foreach ($sorties as $mvt) {
                 $lot = $mvt->lot;
-                $prix = (float) ($lot->prix_achat_ht_unitaire ?? 0);
-                if ($prix <= 0) {
-                    $dernierPrix = $lot->produit->getDernierPrixAchat();
-                    $prix = (float) ($dernierPrix->prix_achat_ht ?? 0);
-                }
-                $valeur = $mvt->quantite * $prix;
-                $catId = $lot->produit ? $lot->produit->id_categorie : null;
-                if ($isFood($catId)) {
-                    $consoFood += $valeur;
-                } elseif (in_array($catId, $lessivielsCatIds)) {
-                    $consoLessiviels += $valeur;
-                } else {
-                    $consoFood += $valeur;
-                }
+                $produit = $lot->produit ?? null;
+                $codeArticle = $produit->code_article ?? '';
+                $prix = $prixParCode[$codeArticle] ?? (float) ($lot->prix_achat_ht_unitaire ?? 0);
+                $valeur = (float) $mvt->quantite * $prix;
                 $typeClient = optional($mvt->partenaire)->type_client;
                 if (in_array($typeClient, ['aerien', 'both'])) {
                     $consoAerienne += $valeur;
@@ -221,21 +172,30 @@ class RapportController extends Controller
 
             $data = $query->orderBy('date_commande', 'desc')->get();
 
-            // Montant basé sur les prix de réception (mouvement_stock + lot)
+            // Montant basé sur les prix de réception (mouvement_stock + lot).
+            // Si aucune réception liée au n° de bon (données importées), on retombe
+            // sur la quantité reçue × prix unitaire de la ligne.
             $totalCommande = 0;
             $totalLignes = 0;
             foreach ($data as $bon) {
                 $totalLignes += $bon->lignes->count();
-                $mouvements = MouvementStock::where('reference_document', $bon->numero_commande)
-                    ->where('id_type_mouvement', 1)
-                    ->where('statut_validation', 'VALIDÉ')
-                    ->with('lot')
-                    ->get();
                 $montantRecu = 0;
-                foreach ($mouvements as $m) {
-                    $montantRecu += $m->quantite * (float) ($m->lot->prix_achat_ht_unitaire ?? 0);
+                foreach ($bon->lignes as $ligne) {
+                    $mouvements = MouvementStock::where('reference_document', $bon->numero_commande)
+                        ->where('id_type_mouvement', 1)
+                        ->where('statut_validation', 'VALIDÉ')
+                        ->whereHas('lot', fn($q) => $q->where('id_produit', $ligne->id_produit))
+                        ->with('lot')
+                        ->get();
+                    if ($mouvements->isNotEmpty()) {
+                        foreach ($mouvements as $m) {
+                            $montantRecu += $m->quantite * (float) ($m->lot->prix_achat_ht_unitaire ?? $ligne->prix_unitaire_ht);
+                        }
+                    } else {
+                        $montantRecu += (float) $ligne->quantite_recue * (float) ($ligne->prix_unitaire_ht ?? 0);
+                    }
                 }
-                $bon->montant_recu = $montantRecu;
+                $bon->montant_recu = round($montantRecu, 3);
                 $totalCommande += $montantRecu;
             }
 
@@ -276,7 +236,7 @@ class RapportController extends Controller
                 $b['partenaire']['nom'] ?? '-',
                 $b['magasin_destination']['nom'] ?? '-',
                 is_array($b['lignes']) ? count($b['lignes']) : 0,
-                $b['montant_total_ht'] ?? 0,
+                $b['montant_recu'] ?? ($b['montant_total_ht'] ?? 0),
             ];
         }, $payload['data']['bons_commande'] ?? []));
     }
@@ -471,13 +431,18 @@ class RapportController extends Controller
             }
 
             // Stock de chaque lot à la date de fin de période
+            // + valeur exacte du stock final (quantité × prix réel du lot)
             $stockLotDateFin = [];
+            $valeurFinaleParProduit = [];
             foreach ($lots as $lot) {
                 $aj = $ajustementsApres[$lot->id] ?? null;
                 $dispo = (float) $lot->quantite_disponible
                     + (float) ($aj->sorties_apres ?? 0)
                     - (float) ($aj->entrees_apres ?? 0);
                 $stockLotDateFin[$lot->id] = max(0, $dispo);
+                $valeurFinaleParProduit[$lot->id_produit] =
+                    ($valeurFinaleParProduit[$lot->id_produit] ?? 0)
+                    + $stockLotDateFin[$lot->id] * (float) ($lot->prix_achat_ht_unitaire ?? 0);
             }
 
             // Mouvements validés de la période
@@ -498,15 +463,20 @@ class RapportController extends Controller
 
             $mouvements = $mouvementQuery->get();
 
-            // Entrées / sorties par produit sur la période
+            // Entrées / sorties par produit sur la période (quantités et valeurs réelles au prix du lot)
             $entreesParProduit = [];
             $sortiesParProduit = [];
+            $valeurEntreesParProduit = [];
+            $valeurSortiesParProduit = [];
             foreach ($mouvements as $mvt) {
                 $produitId = $mvt->lot->id_produit;
+                $valeurMvt = (float) $mvt->quantite * (float) ($mvt->lot->prix_achat_ht_unitaire ?? 0);
                 if ($mvt->typeMouvement && $mvt->typeMouvement->sens === 1) {
                     $entreesParProduit[$produitId] = ($entreesParProduit[$produitId] ?? 0) + $mvt->quantite;
+                    $valeurEntreesParProduit[$produitId] = ($valeurEntreesParProduit[$produitId] ?? 0) + $valeurMvt;
                 } else {
                     $sortiesParProduit[$produitId] = ($sortiesParProduit[$produitId] ?? 0) + $mvt->quantite;
+                    $valeurSortiesParProduit[$produitId] = ($valeurSortiesParProduit[$produitId] ?? 0) + $valeurMvt;
                 }
             }
 
@@ -551,9 +521,17 @@ class RapportController extends Controller
                 // Stock initial reconstitué : final - entrées + sorties
                 $qteInitiale = $qteFinale - $entrees + $sorties;
 
-                // Prix unitaire historique à la date de fin de période (stable dans le temps)
+                // Valeurs exactes aux prix réels des lots :
+                // final = somme(lot × prix), entrées/sorties = mouvements × prix du lot,
+                // initial = final - entrées + sorties (cohérent avec le mois précédent).
+                $valeurFinale = (float) ($valeurFinaleParProduit[$produit->id] ?? 0);
+                $valeurEntree = (float) ($valeurEntreesParProduit[$produit->id] ?? 0);
+                $valeurSortie = (float) ($valeurSortiesParProduit[$produit->id] ?? 0);
+                $valeurInitiale = $valeurFinale - $valeurEntree + $valeurSortie;
+
+                // Prix unitaire affiché : prix moyen pondéré du stock final (ou historique si stock nul)
                 $prixHistorique = $this->getPrixUnitaireHistorique($produit, $finPeriode, $lots, $stockLotDateFin);
-                $prixUnitaire = $prixHistorique['prix'];
+                $prixUnitaire = $qteFinale > 0 ? $valeurFinale / $qteFinale : $prixHistorique['prix'];
                 $devise = $prixHistorique['devise'];
 
                 $n++;
@@ -566,23 +544,23 @@ class RapportController extends Controller
                     'prix_unitaire' => round($prixUnitaire, 3),
                     'devise' => $devise,
                     'qte_initiale' => round($qteInitiale, 2),
-                    'valeur_initiale' => round($qteInitiale * $prixUnitaire, 3),
+                    'valeur_initiale' => round($valeurInitiale, 3),
                     'qte_entree' => round($entrees, 2),
-                    'valeur_entree' => round($entrees * $prixUnitaire, 3),
+                    'valeur_entree' => round($valeurEntree, 3),
                     'qte_sortie' => round($sorties, 2),
-                    'valeur_sortie' => round($sorties * $prixUnitaire, 3),
+                    'valeur_sortie' => round($valeurSortie, 3),
                     'qte_finale' => round($qteFinale, 2),
-                    'valeur_finale' => round($qteFinale * $prixUnitaire, 3),
+                    'valeur_finale' => round($valeurFinale, 3),
                 ];
 
                 $totalQteInitiale += $qteInitiale;
                 $totalQteEntrees += $entrees;
                 $totalQteSorties += $sorties;
                 $totalQteFinale += $qteFinale;
-                $totalValeurInitiale += $qteInitiale * $prixUnitaire;
-                $totalValeurEntrees += $entrees * $prixUnitaire;
-                $totalValeurSorties += $sorties * $prixUnitaire;
-                $totalValeurFinale += $qteFinale * $prixUnitaire;
+                $totalValeurInitiale += $valeurInitiale;
+                $totalValeurEntrees += $valeurEntree;
+                $totalValeurSorties += $valeurSortie;
+                $totalValeurFinale += $valeurFinale;
             }
 
             $this->trierAlphabetique($lignes, 'designation');
@@ -663,10 +641,13 @@ class RapportController extends Controller
 
             $lots = $lotQuery->get();
 
-            // Stock logique par produit
+            // Stock logique par produit (quantité + valeur exacte au prix du lot)
             $qteLogiqueParProduit = [];
+            $valeurLogiqueParProduit = [];
             foreach ($lots as $lot) {
-                $qteLogiqueParProduit[$lot->id_produit] = ($qteLogiqueParProduit[$lot->id_produit] ?? 0) + $lot->quantite_disponible;
+                $qteLogiqueParProduit[$lot->id_produit] = ($qteLogiqueParProduit[$lot->id_produit] ?? 0) + (float) $lot->quantite_disponible;
+                $valeurLogiqueParProduit[$lot->id_produit] = ($valeurLogiqueParProduit[$lot->id_produit] ?? 0)
+                    + (float) $lot->quantite_disponible * (float) ($lot->prix_achat_ht_unitaire ?? 0);
             }
 
             // Saisies inventaire physiques (les plus récentes par produit)
@@ -722,30 +703,30 @@ class RapportController extends Controller
                 $inventaire = $inventaires->get($produit->id);
 
                 // Qté physique : saisie inventaire, sinon = stock logique (écart 0)
-                $qtePhysique = $inventaire ? (int) $inventaire->stock_physique_compte : $qteLogique;
+                $qtePhysique = $inventaire ? (float) $inventaire->stock_physique_compte : $qteLogique;
                 $ecart = $qtePhysique - $qteLogique;
 
-                // Prix unitaire : dernier prix d'achat, sinon prix du lot
-                $prixUnitaire = 0;
+                // Valeur logique exacte au prix des lots ; prix moyen pondéré pour la valorisation physique
+                $valeurLogique = (float) ($valeurLogiqueParProduit[$produit->id] ?? 0);
+                $prixUnitaire = $qteLogique > 0 ? $valeurLogique / $qteLogique : 0;
                 $devise = 'USD';
-                $dernierPrix = $produit->getDernierPrixAchat();
-                if ($dernierPrix) {
-                    $prixUnitaire = (float) ($dernierPrix->prix_achat_ht ?? 0);
-                    if ($dernierPrix->devise) {
-                        $devise = $dernierPrix->devise->code;
-                    }
-                }
                 if ($prixUnitaire <= 0) {
+                    $dernierPrix = $produit->getDernierPrixAchat();
+                    if ($dernierPrix) {
+                        $prixUnitaire = (float) ($dernierPrix->prix_achat_ht ?? 0);
+                        if ($dernierPrix->devise) {
+                            $devise = $dernierPrix->devise->code;
+                        }
+                    }
+                } else {
                     foreach ($lots as $lot) {
-                        if ($lot->id_produit === $produit->id && $lot->prix_achat_ht_unitaire > 0) {
-                            $prixUnitaire = (float) $lot->prix_achat_ht_unitaire;
-                            if ($lot->devise) {
-                                $devise = $lot->devise->code;
-                            }
+                        if ($lot->id_produit === $produit->id && $lot->devise) {
+                            $devise = $lot->devise->code;
                             break;
                         }
                     }
                 }
+                $valeurPhysique = $qtePhysique * $prixUnitaire;
 
                 $n++;
                 $lignes[] = [
@@ -757,17 +738,17 @@ class RapportController extends Controller
                     'prix_unitaire' => round($prixUnitaire, 3),
                     'devise' => $devise,
                     'qte_logique' => round($qteLogique, 2),
-                    'valeur_logique' => round($qteLogique * $prixUnitaire, 3),
+                    'valeur_logique' => round($valeurLogique, 3),
                     'qte_physique' => round($qtePhysique, 2),
-                    'valeur_physique' => round($qtePhysique * $prixUnitaire, 3),
+                    'valeur_physique' => round($valeurPhysique, 3),
                     'ecart' => round($ecart, 2),
                     'valeur_ecart' => round($ecart * $prixUnitaire, 3),
                 ];
 
                 $totalQteLogique += $qteLogique;
-                $totalValeurLogique += $qteLogique * $prixUnitaire;
+                $totalValeurLogique += $valeurLogique;
                 $totalQtePhysique += $qtePhysique;
-                $totalValeurPhysique += $qtePhysique * $prixUnitaire;
+                $totalValeurPhysique += $valeurPhysique;
                 $totalEcart += $ecart;
                 $totalValeurEcart += $ecart * $prixUnitaire;
             }
@@ -1461,16 +1442,25 @@ class RapportController extends Controller
                     return $bon->lignes->sum('quantite_recue');
                 });
 
-                // Montant basé sur les prix de réception (mouvement_stock + lot)
+                // Montant basé sur les prix de réception (mouvement_stock + lot),
+                // avec repli sur la quantité reçue × prix unitaire si aucune réception liée.
                 $totalMontant = 0;
                 foreach ($fournisseur->bonCommandes as $bon) {
-                    $mouvements = MouvementStock::where('reference_document', $bon->numero_commande)
-                        ->where('id_type_mouvement', 1)
-                        ->where('statut_validation', 'VALIDÉ')
-                        ->with('lot')
-                        ->get();
-                    foreach ($mouvements as $m) {
-                        $totalMontant += $m->quantite * (float) ($m->lot->prix_achat_ht_unitaire ?? 0);
+                    $bon->loadMissing('lignes');
+                    foreach ($bon->lignes as $ligne) {
+                        $mouvements = MouvementStock::where('reference_document', $bon->numero_commande)
+                            ->where('id_type_mouvement', 1)
+                            ->where('statut_validation', 'VALIDÉ')
+                            ->whereHas('lot', fn($q) => $q->where('id_produit', $ligne->id_produit))
+                            ->with('lot')
+                            ->get();
+                        if ($mouvements->isNotEmpty()) {
+                            foreach ($mouvements as $m) {
+                                $totalMontant += $m->quantite * (float) ($m->lot->prix_achat_ht_unitaire ?? $ligne->prix_unitaire_ht);
+                            }
+                        } else {
+                            $totalMontant += (float) $ligne->quantite_recue * (float) ($ligne->prix_unitaire_ht ?? 0);
+                        }
                     }
                 }
 
@@ -1750,8 +1740,11 @@ class RapportController extends Controller
             $dateDebut = $request->input('date_debut');
             $dateFin = $request->input('date_fin');
 
-            // Récupérer tous les clients (aériens et non aériens)
-            $clientsQuery = Partenaire::whereIn('type_client', ['aerien', 'non_aerien']);
+            // Récupérer tous les clients (y compris ceux sans type_client renseigné, ex. FONCTIONNEMENT)
+            $clientsQuery = Partenaire::where(function ($q) {
+                $q->whereIn('type_client', ['aerien', 'non_aerien'])
+                  ->orWhereIn('type', ['client', 'both']);
+            });
             if ($clientId) {
                 $clientsQuery->where('id', $clientId);
             }
@@ -1765,18 +1758,26 @@ class RapportController extends Controller
                     ->where('id_type_mouvement', 2)
                     ->where('statut_validation', 'VALIDÉ');
 
-                if ($dateDebut && $dateFin) {
-                    $mouvementsQuery->whereBetween('date_mouvement', [$dateDebut, $dateFin]);
+                if ($dateDebut) {
+                    $mouvementsQuery->whereDate('date_mouvement', '>=', $dateDebut);
+                }
+                if ($dateFin) {
+                    $mouvementsQuery->whereDate('date_mouvement', '<=', $dateFin);
                 }
 
                 $mouvements = $mouvementsQuery->get();
 
                 $totalSorties = $mouvements->count();
                 $totalProduits = 0;
+                $totalValeur = 0;
                 $detailsParProduit = [];
 
                 foreach ($mouvements as $mouvement) {
-                    $totalProduits += abs($mouvement->quantite);
+                    $qte = abs((float) $mouvement->quantite);
+                    $prix = (float) ($mouvement->lot->prix_achat_ht_unitaire ?? 0);
+                    $valeur = $qte * $prix;
+                    $totalProduits += $qte;
+                    $totalValeur += $valeur;
                     $produit = $mouvement->lot->produit ?? null;
                     if ($produit) {
                         $key = $produit->id;
@@ -1784,15 +1785,18 @@ class RapportController extends Controller
                             $detailsParProduit[$key] = [
                                 'produit' => $produit,
                                 'quantite_totale' => 0,
+                                'valeur_totale' => 0,
                             ];
                         }
-                        $detailsParProduit[$key]['quantite_totale'] += abs($mouvement->quantite);
+                        $detailsParProduit[$key]['quantite_totale'] += $qte;
+                        $detailsParProduit[$key]['valeur_totale'] += $valeur;
                     }
                 }
 
                 if ($totalSorties > 0) {
                     $details = array_map(function ($d) {
                         $d['quantite_totale'] = round($d['quantite_totale'], 2);
+                        $d['valeur_totale'] = round($d['valeur_totale'], 3);
                         return $d;
                     }, array_values($detailsParProduit));
 
@@ -1800,7 +1804,9 @@ class RapportController extends Controller
                         'client' => $client,
                         'total_commandes' => $totalSorties,
                         'total_produits' => round($totalProduits, 2),
-                        'moyenne_par_commande' => round($totalProduits / $totalSorties, 2),
+                        'total_valeur' => round($totalValeur, 3),
+                        // Moyenne par sortie en valeur ($) — affichée en devise dans la page
+                        'moyenne_par_commande' => round($totalValeur / $totalSorties, 2),
                         'details_produits' => $details,
                     ];
                 }
@@ -1814,6 +1820,7 @@ class RapportController extends Controller
                         'total_clients' => count($consommations),
                         'total_commandes' => array_sum(array_column($consommations, 'total_commandes')),
                         'total_produits' => array_sum(array_column($consommations, 'total_produits')),
+                        'total_valeur' => round(array_sum(array_column($consommations, 'total_valeur')), 3),
                     ]
                 ],
                 'message' => 'Rapport consommations clients récupéré avec succès'
@@ -1841,8 +1848,11 @@ class RapportController extends Controller
                 ->where('id_type_mouvement', 2)
                 ->where('statut_validation', 'VALIDÉ');
 
-            if ($dateDebut && $dateFin) {
-                $mouvementsQuery->whereBetween('date_mouvement', [$dateDebut, $dateFin]);
+            if ($dateDebut) {
+                $mouvementsQuery->whereDate('date_mouvement', '>=', $dateDebut);
+            }
+            if ($dateFin) {
+                $mouvementsQuery->whereDate('date_mouvement', '<=', $dateFin);
             }
 
             $mouvements = $mouvementsQuery->orderByDesc('date_mouvement')->get();
@@ -1910,11 +1920,12 @@ class RapportController extends Controller
     {
         $payload = $this->consommationsClients($request)->getData(true);
         return $this->csvResponse('consommations-clients', [
-            'Client', 'N° commandes', 'Produits', 'Moyenne/commande',
+            'Client', 'N° commandes', 'Produits', 'Valeur totale', 'Moyenne/commande',
         ], array_map(static fn ($c) => [
             $c['client']['nom'],
             $c['total_commandes'],
             $c['total_produits'],
+            $c['total_valeur'] ?? 0,
             $c['moyenne_par_commande'],
         ], $payload['data']['consommations'] ?? []));
     }
@@ -1943,7 +1954,7 @@ class RapportController extends Controller
 
                 $quantiteTotale = $lots->sum('quantite_disponible');
 
-                if ($quantiteTotale === 0) {
+                if ((float) $quantiteTotale <= 0) {
                     $ruptures[] = [
                         'produit' => $produit,
                         'quantite_totale' => 0,

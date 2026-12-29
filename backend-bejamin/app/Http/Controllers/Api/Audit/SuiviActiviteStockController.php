@@ -4,10 +4,62 @@ namespace App\Http\Controllers\Api\Audit;
 
 use App\Http\Controllers\Controller;
 use App\Models\SuiviActiviteStock;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SuiviActiviteStockController extends Controller
 {
+    /**
+     * Synchronise la table suivi_activite_stock pour la période demandée
+     * (même logique que la commande stock:verifier-activite).
+     * Permet à la page de fonctionner même si le planificateur n'a pas encore tourné.
+     */
+    private function synchroniserPeriode(?string $dateDebut, ?string $dateFin): void
+    {
+        $debut = $dateDebut ? Carbon::parse($dateDebut) : now()->startOfMonth();
+        $fin = $dateFin ? Carbon::parse($dateFin) : now();
+
+        if ($fin->lt($debut)) {
+            return;
+        }
+
+        // Sécurité : limiter à 2 ans pour éviter une boucle trop longue
+        if ($debut->diffInDays($fin) > 731) {
+            $debut = $fin->copy()->subDays(731);
+        }
+
+        $stats = DB::table('mouvement_stock')
+            ->join('type_mouvement', 'type_mouvement.id', '=', 'mouvement_stock.id_type_mouvement')
+            ->whereNull('mouvement_stock.deleted_at')
+            ->whereBetween('mouvement_stock.date_mouvement', [$debut->copy()->startOfDay(), $fin->copy()->endOfDay()])
+            ->selectRaw(
+                'DATE(mouvement_stock.date_mouvement) as jour, ' .
+                'SUM(CASE WHEN type_mouvement.sens = 1 THEN 1 ELSE 0 END) as entrees, ' .
+                'SUM(CASE WHEN type_mouvement.sens = -1 THEN 1 ELSE 0 END) as sorties, ' .
+                'COUNT(*) as total'
+            )
+            ->groupBy('jour')
+            ->get()
+            ->keyBy('jour');
+
+        for ($d = $debut->copy()->startOfDay(); $d->lte($fin->copy()->startOfDay()); $d->addDay()) {
+            $jour = $d->toDateString();
+            $s = $stats->get($jour);
+            $total = $s ? (int) $s->total : 0;
+
+            SuiviActiviteStock::updateOrCreate(
+                ['date_activite' => $jour],
+                [
+                    'nb_entrees' => $s ? (int) $s->entrees : 0,
+                    'nb_sorties' => $s ? (int) $s->sorties : 0,
+                    'nb_mouvements' => $total,
+                    'a_alerte' => $total === 0,
+                ]
+            );
+        }
+    }
+
     /**
      * Liste des jours suivis (alertes + activité), filtrable par intervalle de date.
      */
@@ -19,6 +71,8 @@ class SuiviActiviteStockController extends Controller
             $dateDebut = $request->input('date_debut');
             $dateFin = $request->input('date_fin');
             $alerteUniquement = $request->input('alertes', '1'); // '1' = uniquement les jours sans mouvement
+
+            $this->synchroniserPeriode($dateDebut, $dateFin);
 
             $query = SuiviActiviteStock::query();
 
@@ -57,6 +111,8 @@ class SuiviActiviteStockController extends Controller
         try {
             $dateDebut = $request->input('date_debut');
             $dateFin = $request->input('date_fin');
+
+            $this->synchroniserPeriode($dateDebut, $dateFin);
 
             $query = SuiviActiviteStock::query()->where('a_alerte', true);
             if ($dateDebut) {

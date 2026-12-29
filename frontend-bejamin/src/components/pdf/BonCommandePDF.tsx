@@ -2,6 +2,7 @@ import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/render
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import type { BonCommande } from '../../types/bon-commande';
 import { formatCurrency, formatNumber } from '../../lib/format';
+import { sortAlpha } from '../../lib/sort';
 
 function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return '-';
@@ -77,9 +78,9 @@ const statutLabels: Record<string, string> = {
 };
 
 export function BonCommandePDF({ bon }: Props) {
-  const lignes = bon.lignes || [];
+  const lignes = sortAlpha(bon.lignes || [], (l) => l.produit?.nom);
 
-  const receptions = (bon.receptions_liste || []).flatMap((r) =>
+  const receptions = sortAlpha((bon.receptions_liste || []).flatMap((r) =>
     (r.lignes || []).map((l) => ({
       reference: r.reference_reception,
       date: r.date || '',
@@ -89,7 +90,7 @@ export function BonCommandePDF({ bon }: Props) {
       montant: l.montant,
       statut: l.statut || '',
     })),
-  );
+  ), (r) => r.produit);
 
   const deviseCode = bon.devise?.code || lignes[0]?.devise?.code || 'USD';
   const totalCommande = lignes.reduce((s, l) => s + (Number(l.quantite_commandee) || 0) * (Number(l.prix_unitaire_ht) || 0), 0);

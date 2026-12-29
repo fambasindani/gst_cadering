@@ -7,6 +7,7 @@ import {
 import { Button } from '../../components/ui/button';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import { RapportTablePDF } from '../../components/pdf/RapportTablePDF';
+import { sortAlpha } from '../../lib/sort';
 import type { Column } from '../../components/pdf/RapportTablePDF';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { rapportService } from '../../services/rapport';
@@ -81,7 +82,8 @@ export function BonLivraisonRapport() {
     { key: 'qte', label: 'Qté reçue', width: '20%', align: 'right', render: (r) => formatNumber(Number(r.qte)) },
   ];
 
-  const pdfRows = bons.map((b) => {
+  const sortedBonsPdf = sortAlpha(bons, (b) => `${b.partenaire?.nom ?? ''} ${b.numero_commande}`);
+  const pdfRows = sortedBonsPdf.map((b) => {
     const totalQte = b.lignes?.reduce((s, l) => s + Number(l.quantite_recue), 0) ?? 0;
     return {
       numero: b.numero_commande,

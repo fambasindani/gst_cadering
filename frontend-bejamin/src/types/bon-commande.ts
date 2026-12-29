@@ -22,6 +22,7 @@ export interface BonCommande {
   updated_at?: string;
   deleted_at?: string | null;
   montant_actuel?: number;
+  montant_recu?: number;
   receptions_liste?: ReceptionListe[];
   receptions_en_attente?: ReceptionValidation[];
 }

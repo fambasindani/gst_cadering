@@ -1,6 +1,7 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import { formatNumber } from '../../lib/format';
+import { sortAlpha } from '../../lib/sort';
 import type { Inventaire, PeriodeInventaire, InventaireResume } from '../../types/validation';
 
 function formatDate(dateStr?: string | null): string {
@@ -62,6 +63,7 @@ interface Props {
 }
 
 export function RapportInventairePDF({ periode, data, resume }: Props) {
+  const sortedData = sortAlpha(data, (i) => i.produit?.nom);
   const totalTheorique = resume?.total_theorique ?? data.reduce((s, i) => s + (i.stock_theorique || 0), 0);
   const totalPhysique = resume?.total_physique ?? data.reduce((s, i) => s + (i.stock_physique_compte || 0), 0);
   const totalEcart = resume?.total_ecart ?? data.reduce((s, i) => s + (i.ecart ?? 0), 0);
@@ -147,7 +149,7 @@ export function RapportInventairePDF({ periode, data, resume }: Props) {
             <Text style={[styles.th, styles.thNum]}>Écart saisie</Text>
             <Text style={[styles.th, styles.thObs]}>Observation</Text>
           </View>
-          {data.map((inv, i) => (
+          {sortedData.map((inv, i) => (
             <View key={inv.id} style={[styles.tr, i % 2 === 1 ? styles.trAlt : {}]} wrap={false}>
               <Text style={[styles.tdCenter, styles.thN]}>{i + 1}</Text>
               <Text style={[styles.tdProduit, styles.thProduit]}>{inv.produit?.nom || '-'}</Text>

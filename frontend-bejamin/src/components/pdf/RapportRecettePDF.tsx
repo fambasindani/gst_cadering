@@ -2,6 +2,7 @@ import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/render
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import type { FicheTechnique } from '../../types/fiche-technique';
 import { formatCurrency, formatNumber } from '../../lib/format';
+import { sortAlpha } from '../../lib/sort';
 
 const styles = StyleSheet.create({
   page: { padding: 35, fontSize: 9, fontFamily: 'Helvetica' },
@@ -37,6 +38,7 @@ const styles = StyleSheet.create({
 });
 
 export function RapportRecettePDF({ fiches }: { fiches: FicheTechnique[] }) {
+  const sortedFiches = sortAlpha(fiches, (f) => f.nom);
   const totalCout = fiches.reduce((s, f) => s + Number(f.cout_total), 0);
   const totalRendement = fiches.reduce((s, f) => s + Number(f.rendement), 0);
 
@@ -75,7 +77,7 @@ export function RapportRecettePDF({ fiches }: { fiches: FicheTechnique[] }) {
             <Text style={[styles.tableHeaderCell, styles.colRendement]}>Rendement</Text>
             <Text style={[styles.tableHeaderCell, styles.colCoutTotal]}>Coût total</Text>
           </View>
-          {fiches.map((f, i) => (
+          {sortedFiches.map((f, i) => (
             <View key={f.id} style={[styles.tableRow, i % 2 === 1 ? styles.tableRowAlt : {}]}>
               <View style={[styles.tableCell, styles.colNom]}>
                 <Text style={styles.nomNom}>{f.nom}</Text>

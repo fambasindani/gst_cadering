@@ -1,6 +1,7 @@
 import { Image, Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import { PDF_LOGO_SRC, PDF_LOGO_STYLE } from './pdfLogo';
 import { formatNumber } from '../../lib/format';
+import { sortAlpha } from '../../lib/sort';
 import type { BonCommande } from '../../types/bon-commande';
 
 function formatDate(dateStr: string | null | undefined): string {
@@ -84,6 +85,7 @@ interface Props {
 
 export function ReceptionPDF({ bon, reception }: Props) {
   const deviseCode = bon.devise?.code || 'USD';
+  const lignes = sortAlpha(reception.lignes, (l) => l.produit);
   const totalQte = reception.quantite;
   const totalMontant = reception.montant;
 
@@ -129,7 +131,7 @@ export function ReceptionPDF({ bon, reception }: Props) {
               <Text style={[styles.tableHeaderCell, styles.colQte]}>Qté</Text>
               <Text style={[styles.tableHeaderCell, styles.colPrix]}>Prix unit.</Text>
             </View>
-            {reception.lignes.map((l, i) => (
+            {lignes.map((l, i) => (
               <View key={l.id} style={[styles.tableRow, i % 2 === 1 ? styles.tableRowAlt : {}]}>
                 <View style={[styles.tableCell, styles.colProduit]}>
                   <Text style={styles.produitNom}>{l.produit || '-'}</Text>

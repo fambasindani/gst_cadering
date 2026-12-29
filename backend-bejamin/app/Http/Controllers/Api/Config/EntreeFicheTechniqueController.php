@@ -275,8 +275,8 @@ class EntreeFicheTechniqueController extends Controller
                 // Item = produit (non recette)
                 if ($item->produit) {
                     $produit = $item->produit;
-                    $dernierPrix = $produit->getDernierPrixAchat();
-                    $prixUnitaire = (float) ($dernierPrix->prix_achat_ht ?? 0);
+                    // Même valorisation que les ingrédients de fiche recette : prix moyen pondéré
+                    $prixUnitaire = (float) $produit->getPrixPondereAchat();
                     $quantiteTotale = $passagers * $pct;
                     $coutItem = $quantiteTotale * $prixUnitaire;
                     $coutTotalFiche += $coutItem;
